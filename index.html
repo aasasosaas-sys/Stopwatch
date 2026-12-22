@@ -74,8 +74,10 @@ canvas{display:block;width:100%;height:100%}
 .ticks{display:flex;justify-content:space-between;color:var(--sub);font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums}
 .meta{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-top:10px}
 .meta b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.btns{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .big{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:14px 16px;font-size:16px;font-weight:600;text-align:left}
+#shopb span{word-break:keep-all}
+#shopb{flex-wrap:wrap}
 .big small{display:block;color:var(--sub);font-weight:400;font-size:12px;margin-top:2px}
 .big b{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .big.sleep{background:var(--night-bg);color:var(--night)}
@@ -163,7 +165,7 @@ canvas{display:block;width:100%;height:100%}
 #dropdet li{font-size:14px;line-height:1.5}
 .sh-top{display:flex;align-items:center;gap:12px}
 .shead{position:sticky;top:-16px;margin-top:-16px;padding-top:16px;padding-bottom:4px;background:var(--bg);z-index:3;display:flex;flex-direction:column;gap:10px}
-#sact{position:sticky;bottom:0;z-index:3;box-shadow:0 0 0 10px var(--bg)}
+#sact{position:sticky;bottom:0;z-index:3;box-shadow:0 0 0 10px var(--bg),0 30px 0 10px var(--bg)}
 .sh-top>b{font-size:20px;flex:1}
 .bal{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sh-note{margin:0;color:var(--sub);font-size:13px;line-height:1.5}
@@ -175,7 +177,25 @@ canvas{display:block;width:100%;height:100%}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
 .items button{background:var(--card);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;border:2px solid transparent;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
 .items button.sel{border-color:var(--acc)}
-.items i{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+.items button{position:relative}
+.items canvas{width:56px;height:56px;border-radius:12px;background:linear-gradient(#a9d8ff,#e6f5ff)}
+.items .lock canvas{opacity:.72}
+.items .sel canvas{opacity:1}
+.items u{position:absolute;top:4px;right:4px;z-index:1;text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.04em;color:#fff;background:#d6336c;border-radius:999px;padding:2px 6px}
+.tabp>section.card2{padding-top:14px}
+.tabp>*{min-width:0}
+.wkh{display:flex;align-items:center;gap:8px;margin:-4px 0 2px}
+.wkh h3{margin:0;flex:1}
+.wkh button{background:var(--bg);border-radius:999px;min-width:36px;height:36px;font-size:15px}
+.wkh button:disabled{opacity:.3}
+.wkt{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.2}
+.wkt small{font-size:13px;color:var(--sub);font-weight:500;margin-left:8px}
+.wkb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
+.wkb div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.wkb p{margin:0;height:84px;width:100%;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
+.wkb i{display:block;width:100%;border-radius:6px 6px 0 0;background:var(--acc);opacity:.5}
+.wkb .td{color:var(--fg);font-weight:700}
+.wkb .td i{opacity:1}
 .items em{font-style:normal;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
 .items em.own{color:var(--go)}
 .act{background:var(--acc);color:#fff;border-radius:14px;padding:14px;font-size:17px;font-weight:600}
@@ -316,6 +336,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
     </div>
     <div class="tabp" data-tab="home">
     <section class="card2" id="racebox" hidden><h3><span id="raceh">全クリレース</span><small>名前をタップでその人の画面へ</small></h3><div id="racel"></div><p class="vsn" style="margin:6px 0 0">スタートしてから勉強した時間だけで競争（全員0から）。72ステージ＝12時間で優勝、その瞬間に次のレースが始まります。1時間未満の人は不参加です。</p></section>
+    <section class="card2" id="wkbox"></section>
     <div class="btns">
       <button class="big" id="shopb"><span>ショップ<small>見た目を変える</small></span><b><span class="coin"></span><span id="wl">0</span></b></button>
       <button class="big sleep" id="sleepb"><span>寝る<small>今日のきろくを見て終わる</small></span><b>☾</b></button>
@@ -2385,6 +2406,14 @@ function drawRide(k, t, wx){
       c.fillStyle = '#4aa3f5'; circ(9, -7.5, 1.8); ol(.5);
       break;
     }
+    case 'sleigh': {
+      c.strokeStyle = '#e0b020'; c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, -1); c.lineTo(11, -1); c.quadraticCurveTo(18, -1, 17.5, -7); c.quadraticCurveTo(16.5, -9.5, 14.8, -7.5); c.moveTo(-8, -1); c.lineTo(-8, -5); c.moveTo(7, -1); c.lineTo(7, -5); c.stroke();
+      c.fillStyle = '#8a5a32'; c.beginPath(); c.ellipse(-12, -17, 5, 5.4, -.2, 0, 7); c.fill(); ol(.6); c.fillStyle = '#ffd23f'; c.fillRect(-14.4, -22.4, 4.4, 1.2); c.fillStyle = '#3fbf72'; c.fillRect(-10.6, -24.6, 3.4, 3.2); c.fillStyle = '#ff6b9a'; c.fillRect(-15, -25, 3.2, 3.2);
+      c.fillStyle = '#d3202c'; c.beginPath(); c.moveTo(-15, -17); c.quadraticCurveTo(-11, -12.5, -4, -12.5); c.lineTo(7, -12.5); c.quadraticCurveTo(12, -12.5, 13.5, -17); c.quadraticCurveTo(16.5, -9, 11, -4.5); c.lineTo(-11, -4.5); c.quadraticCurveTo(-15.5, -8, -15, -17); c.fill(); ol();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = .9; c.beginPath(); c.moveTo(-12.5, -10); c.quadraticCurveTo(0, -5.5, 12, -10); c.stroke(); star(0, -9.8, 1.7, '#ffd23f');
+      for (let i = 0; i < 4; i++) { const q = ((t*.0013) + i/4) % 1; c.fillStyle = `rgba(255,255,255,${.9*(1 - q)})`; circ(-14 - q*13, -2 - Math.sin(q*3 + i)*3, 1.2*(1 - q) + .3); }
+      break;
+    }
     case 'dragonride': {
       const fl = Math.sin(t*.012);
       c.fillStyle = '#3fbf72';
@@ -3123,6 +3152,8 @@ function drawRyokan(vw, ts, look, TH){
    Cosmetic only: nothing here touches the stage, path or timing.
    Prices: each item has a tier; tiers are scaled so that buying everything
    takes about COMPLETE_HOURS of study at the average coin rate. */
+/* items added after the first shop (winter 2026): shown first with a NEW mark */
+const NEW_ITEMS = new Set(['color:frost', 'color:holo', 'head:earmuff', 'head:mochi', 'face:rudolph', 'back:icewings', 'hand:candycane', 'hand:sparkler', 'pet:snowman', 'pet:penguin', 'trail:crystals', 'trail:fireworks', 'ride:sleigh']);
 const COMPLETE_HOURS = 300, COINS_PER_HOUR = 3200;
 const TIERW = [0, 1, 2.5, 5, 9, 15, 25, 40, 60, 90, 140];
 const SHOP = {
@@ -3132,33 +3163,33 @@ const SHOP = {
     ['navy','ネイビー',3,'#24408e'], ['teal','ティール',3,'#14a39a'], ['coral','コーラル',3,'#ff7f6e'], ['mint','ミント',3,'#5fe3b0'], ['lavender','ラベンダー',3,'#b49cff'], ['gray','グレー',3,'#8a8d99'],
     ['black','ブラック',4,'#2a2a33'], ['white','ホワイト',4,'#ffffff'], ['wine','ワイン',4,'#8e1f45'], ['peach','ピーチ',4,'#ffb38a'],
     ['silver','シルバー',6,'silver'], ['ice','アイス',6,'ice'], ['gold','ゴールド',7,'gold'], ['lava','マグマ',7,'lava'], ['neon','ネオン',7,'neon'],
-    ['ghost','ゴースト',8,'ghost'], ['shadow','シャドウ',8,'shadow'], ['galaxy','ギャラクシー',9,'galaxy'], ['rainbow','レインボー',10,'rainbow'], ['comp','コンプリートカラー',0,'rainbow'], ['n_pink','ネオンピンク',0,'#ff3df2'], ['n_cyan','ネオンシアン',0,'#3df6ff'], ['n_lime','ネオンライム',0,'#b4ff3d'], ['ref','きずなカラー',0,'ref'], ['a_aurora','オーロラカラー',0,'a_aurora'], ['a_legend','レジェンドカラー',0,'a_legend'], ['w_plat','プラチナカラー',0,'w_plat'], ['w_diamond','ダイヤモンドカラー',0,'w_diamond']]},
+    ['ghost','ゴースト',8,'ghost'], ['shadow','シャドウ',8,'shadow'], ['galaxy','ギャラクシー',9,'galaxy'], ['rainbow','レインボー',10,'rainbow'], ['comp','コンプリートカラー',0,'rainbow'], ['n_pink','ネオンピンク',0,'#ff3df2'], ['n_cyan','ネオンシアン',0,'#3df6ff'], ['n_lime','ネオンライム',0,'#b4ff3d'], ['ref','きずなカラー',0,'ref'], ['a_aurora','オーロラカラー',0,'a_aurora'], ['a_legend','レジェンドカラー',0,'a_legend'], ['w_plat','プラチナカラー',0,'w_plat'], ['w_diamond','ダイヤモンドカラー',0,'w_diamond'], ['frost','雪あかり',7,'frost'], ['holo','ホログラム',9,'holo']]},
   head: {name: '頭', items: [
     ['none','なし',0], ['cap_b','キャップ（青）',1], ['cap_r','キャップ（赤）',1], ['band_r','ハチマキ（赤）',1], ['cap_k','キャップ（黒）',2], ['band_w','ハチマキ（白）',2],
     ['beanie_t','ニット帽（緑）',2], ['beanie_p','ニット帽（ピンク）',2], ['beanie_y','ニット帽（黄）',3], ['party','パーティー帽',3], ['flower','花かざり',3],
     ['cat','ネコ耳',4], ['bunny','ウサ耳',4], ['bear','クマ耳',4], ['horns','ツノ',5], ['devil','デビルのツノ',5], ['headphones','ヘッドホン',5], ['chef','コック帽',5],
     ['tophat','シルクハット',6], ['witch','魔女の帽子',6], ['santa','サンタ帽',6], ['antenna','アンテナ',6], ['viking','バイキング',7], ['propeller','プロペラ帽',7],
-    ['halo','天使の輪',8], ['crown_s','銀の王冠',8], ['crown','王冠',9], ['wizard','大魔法使いの帽子',9], ['king','覇王のかぶと',10], ['ref_cap','友情キャップ',0], ['a_visor','サイバーバイザー',0], ['a_halo','光輪',0], ['a_crown','伝説の王冠',0]]},
+    ['halo','天使の輪',8], ['crown_s','銀の王冠',8], ['crown','王冠',9], ['wizard','大魔法使いの帽子',9], ['king','覇王のかぶと',10], ['ref_cap','友情キャップ',0], ['a_visor','サイバーバイザー',0], ['a_halo','光輪',0], ['a_crown','伝説の王冠',0], ['earmuff','イヤーマフ',4], ['mochi','かがみもち',6]]},
   face: {name: '顔', items: [
     ['none','なし',0], ['smile','にっこり',1], ['cool','キリッ',2], ['cat3','ネコ口',2], ['blush','ほっぺ',2], ['glasses','メガネ',3], ['round','まるメガネ',3],
-    ['star','キラキラ目',4], ['heart','ハート目',4], ['mustache','ヒゲ',4], ['sun','サングラス',5], ['mask','ヒーローマスク',6], ['ninja','忍者マスク',6], ['monocle','片メガネ',7], ['visor','未来バイザー',8]]},
+    ['star','キラキラ目',4], ['heart','ハート目',4], ['mustache','ヒゲ',4], ['sun','サングラス',5], ['mask','ヒーローマスク',6], ['ninja','忍者マスク',6], ['monocle','片メガネ',7], ['visor','未来バイザー',8], ['rudolph','赤いはな',4]]},
   back: {name: '背中', items: [
     ['none','なし',0], ['scarf_y','マフラー（黄）',1], ['scarf_r','マフラー（赤）',2], ['scarf_b','マフラー（青）',2], ['pack','リュック',2], ['scarf_s','しましまマフラー',3], ['pack_r','ランドセル',3],
     ['tail','しっぽ',4], ['cape_r','マント（赤）',4], ['cape_b','マント（青）',5], ['cape_k','マント（黒）',6], ['guitar','ギター',6], ['wings','天使のつばさ',7], ['bat','コウモリのつばさ',7],
-    ['butterfly','チョウのはね',7], ['cape_g','黄金のマント',8], ['fairy','妖精のはね',8], ['jet','ジェットパック',9], ['dragon','ドラゴンのつばさ',10], ['ref_wings','きずなの翼',0], ['a_wings','光の翼',0], ['a_sword','背負いの大剣',0], ['a_cape','伝説のマント',0], ['w_flag','ランカーの旗',0], ['w_wings','蒼き翼',0]]},
+    ['butterfly','チョウのはね',7], ['cape_g','黄金のマント',8], ['fairy','妖精のはね',8], ['jet','ジェットパック',9], ['dragon','ドラゴンのつばさ',10], ['ref_wings','きずなの翼',0], ['a_wings','光の翼',0], ['a_sword','背負いの大剣',0], ['a_cape','伝説のマント',0], ['w_flag','ランカーの旗',0], ['w_wings','蒼き翼',0], ['icewings','氷のつばさ',8]]},
   hand: {name: '手', items: [
     ['none','なし',0], ['pencil','えんぴつ',1], ['flag','はた',2], ['balloon','ふうせん',2], ['icecream','アイス',3], ['book','本',3], ['carrot','にんじん',3],
     ['heartb','ハートふうせん',4], ['umbrella','かさ',4], ['fish','さかな',4], ['torch','たいまつ',5], ['hammer','ハンマー',6], ['wand','魔法のステッキ',7],
-    ['sword','剣',7], ['trophy','トロフィー',8], ['lightblade','光の剣',9], ['scepter','王のつえ',10]]},
+    ['sword','剣',7], ['trophy','トロフィー',8], ['lightblade','光の剣',9], ['scepter','王のつえ',10], ['candycane','キャンディケイン',4], ['sparkler','手持ち花火',6]]},
   pet: {name: 'ペット', items: [
     ['none','なし',0], ['slime','スライム',3], ['bird','ことり',4], ['chick','ひよこ',4], ['ghostpet','おばけ',5], ['starpet','おほしさま',6], ['catpet','ネコ',6],
-    ['bee','ハチ',6], ['robot','ロボ',7], ['fairypet','ようせい',8], ['ufo','UFO',8], ['dragonpet','ちびドラゴン',9], ['phoenix','フェニックス',10], ['candy','あめちゃん',0], ['donut','ドーナツ',0], ['unicorn','ユニコーン',0], ['medalpet','メダルくん',0], ['trophypet','トロフィーくん',0], ['ref_buddy','なかよしくん',0], ['a_dragon','ちび竜',0], ['a_phoenix','不死鳥',0], ['w_griffin','グリフォン',0]]},
+    ['bee','ハチ',6], ['robot','ロボ',7], ['fairypet','ようせい',8], ['ufo','UFO',8], ['dragonpet','ちびドラゴン',9], ['phoenix','フェニックス',10], ['candy','あめちゃん',0], ['donut','ドーナツ',0], ['unicorn','ユニコーン',0], ['medalpet','メダルくん',0], ['trophypet','トロフィーくん',0], ['ref_buddy','なかよしくん',0], ['a_dragon','ちび竜',0], ['a_phoenix','不死鳥',0], ['w_griffin','グリフォン',0], ['snowman','ゆきだるま',6], ['penguin','ペンギン',7]]},
   trail: {name: '軌跡', items: [
     ['none','なし',0], ['spark','キラキラ',2], ['stars','星',3], ['bubbles','あわ',3], ['notes','おんぷ',4], ['hearts','ハート',4], ['leaves','はっぱ',4],
-    ['snow','ゆき',5], ['petals','花びら',5], ['pixels','ドット',5], ['ghost','残像',6], ['fire','ほのお',7], ['lightning','いなずま',8], ['rainbow','虹',9], ['comet','すいせい',10], ['pearls','しんじゅ',0], ['ripple','みずなみ',0], ['whirl','うずしお',0], ['confetti','紙吹雪',0], ['goldstar','金の流れ星',0], ['ribbon','リボン',0], ['a_aurora','オーロラの軌跡',0], ['a_galaxy','銀河の軌跡',0], ['w_comet','ランカーの彗星',0]]},
+    ['snow','ゆき',5], ['petals','花びら',5], ['pixels','ドット',5], ['ghost','残像',6], ['fire','ほのお',7], ['lightning','いなずま',8], ['rainbow','虹',9], ['comet','すいせい',10], ['pearls','しんじゅ',0], ['ripple','みずなみ',0], ['whirl','うずしお',0], ['confetti','紙吹雪',0], ['goldstar','金の流れ星',0], ['ribbon','リボン',0], ['a_aurora','オーロラの軌跡',0], ['a_galaxy','銀河の軌跡',0], ['w_comet','ランカーの彗星',0], ['crystals','雪の結晶',7], ['fireworks','打ち上げ花火',8]]},
   ride: {name: '乗り物', items: [
     ['none','トロッコ',0], ['wood','木のトロッコ',1], ['red','赤いトロッコ',2], ['kart','ゴーカート',3], ['tub','おふろ',4], ['taxi','タクシー',4],
-    ['police','パトカー',5], ['sports','スポーツカー',6], ['gold','黄金のトロッコ',7], ['f1','レーシングカー',8], ['rocket','ロケット',9], ['dragonride','ドラゴン',10], ['a_chariot','黄金の戦車',0]]},
+    ['police','パトカー',5], ['sports','スポーツカー',6], ['gold','黄金のトロッコ',7], ['f1','レーシングカー',8], ['rocket','ロケット',9], ['dragonride','ドラゴン',10], ['a_chariot','黄金の戦車',0], ['sleigh','サンタのそり',8]]},
   champ: {name: '全クリ', special: true, items: [['none','つけない',0], ['medal','完走メダル',0], ['band_vs','熱血ハチマキ',0], ['flag_vs','応援フラッグ',0], ['aura','闘志のオーラ',0], ['champ','全クリ王',0]]}
 };
 /* the champion skin changes color with the number of wins (only rounds with 5+ players count) */
@@ -3189,12 +3220,14 @@ const awardTint = (n, t) => { const x = pickTier(AWARD_TIERS, n); return !x ? '#
 const tierOf = w => { let t = null; for (const x of CHAMP_TIERS) if (w >= x[0]) t = x; return t; };
 const nextTier = w => CHAMP_TIERS.find(x => x[0] > w) || null;
 (() => {
-  let sum = 0; for (const k in SHOP) for (const it of SHOP[k].items) sum += TIERW[it[2]];
+  let sum = 0; for (const k in SHOP) for (const it of SHOP[k].items) if (!NEW_ITEMS.has(k + ':' + it[0])) sum += TIERW[it[2]];   // later additions must not change the older prices
   const K = COMPLETE_HOURS*COINS_PER_HOUR/sum;
   const nice = v => { if (v <= 0) return 0; const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v/p)*p; };
   for (const k in SHOP) for (const it of SHOP[k].items) it.price = nice(TIERW[it[2]]*K);
 })();
-const ALL_ITEMS = Object.entries(SHOP).reduce((a, [k, s]) => a + (s.special ? 0 : s.items.filter(i => !AWARD_NEED[k + ':' + i[0]] && !REF_NEED[k + ':' + i[0]] && !ACH_ITEM[k + ':' + i[0]] && !WR_ITEM[k + ':' + i[0]] && !WORLD_ITEM[k + ':' + i[0]]).length), 0);
+/* looks that are earned, not bought: left out of the shop's completion count */
+const isBonus = (k, id) => { const x = k + ':' + id; return !!(AWARD_NEED[x] || REF_NEED[x] || ACH_ITEM[x] || WR_ITEM[x] || WORLD_ITEM[x] || x === 'color:comp'); };
+const ALL_ITEMS = Object.entries(SHOP).reduce((a, [k, q]) => a + (q.special ? 0 : q.items.filter(i => !isBonus(k, i[0])).length), 0);
 const item = (cat, id) => SHOP[cat].items.find(i => i[0] === id) || SHOP[cat].items[0];
 const lookOf = (eq, wins = 0, awards = 0) => {
   const o = {}; for (const k in SHOP) o[k] = item(k, eq[k] || 'none')[0]; o.colorV = item('color', o.color)[3];
@@ -3218,6 +3251,8 @@ function bodyStyle(look, t){
     case 'w_plat': { const k = (Math.sin(t*.004) + 1)/2; return {col: mix('#cfd8e6', '#ffffff', k), glow: 'rgba(190,225,255,.95)', sheen: 1}; }
     case 'a_legend': return {col: hsl2hex(42 + Math.sin(t*.003)*8, 95, 55), glow: hsl2hex(t*.12, 90, 65), sheen: 1};
     case 'ref': { const k = (Math.sin(t*.002) + 1)/2; return {col: mix('#ff8fc8', '#5cc8ff', k), glow: 'rgba(255,200,230,.8)', sheen: 1}; }
+    case 'frost': { const k = (Math.sin(t*.0025) + 1)/2; return {col: mix('#7cc4f5', '#eaf8ff', k), glow: 'rgba(200,240,255,.95)', sheen: 1}; }
+    case 'holo': { const h = 200 + Math.sin(t*.0016)*110; return {col: mix(hsl2hex(h, 90, 72), '#ffffff', .2), glow: hsl2hex(h + 70, 95, 72), sheen: 1}; }
     case 'gold': return {col: '#e8b100', sheen: 1};
     case 'silver': return {col: '#c0c6d0', sheen: 1};
     case 'ice': return {col: '#9fe3ff', sheen: 1, glow: 'rgba(170,230,255,.9)'};
@@ -3376,6 +3411,8 @@ function drawBack(k, P, e){
     case 'butterfly': wing('#ff8fc8', s => { c.beginPath(); c.ellipse(-5*s, -4*s, 5*s, 3.5*s, -.6, 0, 7); c.ellipse(-4*s, 1.5*s, 3*s, 2.2*s, .4, 0, 7); }); break;
     case 'fairy': wing('#bfe9ff', s => { c.beginPath(); c.ellipse(-5*s, -5*s, 2.4*s, 6*s, -.7, 0, 7); c.ellipse(-4*s, 1*s, 1.8*s, 3.6*s, .8, 0, 7); }, 'rgba(160,220,255,.9)'); if (Math.sin(t*.01) > .3) { c.fillStyle = '#fff'; c.fillRect(base[0] - 8, base[1] - 6 + Math.sin(t*.02)*3, .8, .8); } break;
     case 'dragon': wing('#d94141', s => { c.beginPath(); c.moveTo(0, 0); c.lineTo(-2*s, -10*s); c.lineTo(-13*s, -9*s); c.quadraticCurveTo(-10*s, -6*s, -12*s, -3*s); c.quadraticCurveTo(-8*s, -4*s, -9*s, 0); c.quadraticCurveTo(-5*s, -2*s, -5*s, 2*s); c.quadraticCurveTo(-2*s, 0, 0, 0); }); break;
+    case 'icewings': wing('#a9e4ff', s => { c.beginPath(); c.moveTo(0, 0); c.lineTo(-4*s, -13*s); c.lineTo(-6*s, -7*s); c.lineTo(-13*s, -9.5*s); c.lineTo(-8.5*s, -4*s); c.lineTo(-12.5*s, -1.5*s); c.lineTo(-5*s, .6*s); c.closePath(); }, 'rgba(150,225,255,.95)');
+      for (let i = 0; i < 3; i++) { const q = ((t*.0009) + i/3) % 1; star(base[0] - 4 - i*3, base[1] - 7 + i*3 + q*5, 1.1*Math.sin(q*Math.PI), '#ffffff'); } break;
     case 'jet': {
       const m = [mid[0] + bk[0]*3, mid[1] + bk[1]*3];
       c.save(); c.translate(m[0], m[1]); c.rotate(ang);
@@ -3393,6 +3430,7 @@ function drawFace(k, t, mode, ec, ol){
     case 'none': return;
     case 'smile': eyes(); c.strokeStyle = ec; c.lineWidth = .6; c.beginPath(); c.arc(3.4, .6, 1.3, .2, Math.PI - .2); c.stroke(); break;
     case 'cool': c.strokeStyle = ec; c.lineWidth = .7; c.beginPath(); c.moveTo(1.4, -2.2); c.lineTo(3, -1.6); c.moveTo(3.7, -1.6); c.lineTo(4.9, -2.2); c.stroke(); c.fillStyle = ec; c.fillRect(1.6, -1, 1.3, .7); c.fillRect(3.8, -1, 1, .7); c.beginPath(); c.moveTo(2.6, 1.4); c.lineTo(4.4, 1.2); c.stroke(); break;
+    case 'rudolph': eyes(); c.save(); c.shadowColor = '#ff4040'; c.shadowBlur = (3 + 2*Math.sin(t*.006))*glowScale; c.fillStyle = '#ff2f3a'; circ(4.9, .6, 1.25); c.restore(); c.fillStyle = 'rgba(255,255,255,.8)'; circ(4.5, .2, .35); break;
     case 'cat3': eyes(); c.strokeStyle = ec; c.lineWidth = .55; c.beginPath(); c.arc(3, 1, .55, 0, Math.PI); c.arc(4.1, 1, .55, 0, Math.PI); c.stroke(); break;
     case 'blush': eyes(); c.fillStyle = 'rgba(255,110,140,.7)'; c.beginPath(); c.ellipse(1.6, .9, 1.1, .6, 0, 0, 7); c.ellipse(4.4, .9, .8, .6, 0, 0, 7); c.fill(); break;
     case 'glasses': case 'round': {
@@ -3458,6 +3496,10 @@ function drawHead(k, t, moving, col, ol){
       c.fillStyle = '#f3e6c8'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s*4.4, -3); c.quadraticCurveTo(s*7.6, -4, s*7.4, -9); c.quadraticCurveTo(s*6, -5.4, s*3.4, -5); c.closePath(); c.fill(); ol(.5); } break;
     case 'propeller': c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, -.6, 5, Math.PI, Math.PI*2); c.closePath(); c.fill(); ol(.6); c.fillStyle = '#e8202a'; c.beginPath(); c.moveTo(-1.6, -5.2); c.lineTo(1.6, -5.2); c.lineTo(0, -1); c.fill();
       c.fillStyle = '#2a2a33'; c.fillRect(-.4, -7.6, .8, 2.4); { const sx = Math.cos(t*.04)*5; c.fillStyle = '#4aa3f5'; c.beginPath(); c.ellipse(0, -7.8, Math.abs(sx) + .3, .8, 0, 0, 7); c.fill(); } break;
+    case 'earmuff': c.strokeStyle = '#f4f7ff'; c.lineWidth = 1.3; c.beginPath(); c.arc(0, -.4, 5.4, Math.PI*1.08, Math.PI*1.92); c.stroke();
+      for (const x of [-5.1, 0]) { c.fillStyle = x ? '#d94a7a' : '#ff6b9a'; circ(x, .3, x ? 1.7 : 2.3); if (!x) { c.beginPath(); c.arc(0, .3, 2.3, 0, 7); ol(.5); c.fillStyle = 'rgba(255,255,255,.65)'; circ(-.6, -.4, .7); } } break;
+    case 'mochi': c.fillStyle = '#e8483a'; c.fillRect(-5, -5.1, 10, 1); c.fillStyle = '#fffaf0'; c.beginPath(); c.ellipse(0, -6.4, 4.7, 1.9, 0, 0, 7); c.fill(); ol(.5); c.beginPath(); c.ellipse(0, -8.9, 3.3, 1.5, 0, 0, 7); c.fill(); ol(.5);
+      c.fillStyle = '#ff9a2e'; c.beginPath(); c.arc(0, -11.4, 1.5, 0, 7); c.fill(); ol(.45); c.fillStyle = '#3fae4f'; c.beginPath(); c.ellipse(1.2, -12.9, 1.3, .55, -.4, 0, 7); c.fill(); break;
     case 'halo': { const b = Math.sin(t*.004)*.6; c.strokeStyle = 'rgba(255,220,80,.45)'; c.lineWidth = 2.6; c.beginPath(); c.ellipse(0, -8.6 + b, 4.4, 1.4, 0, 0, 7); c.stroke(); c.strokeStyle = '#ffd23f'; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, -8.6 + b, 4.4, 1.4, 0, 0, 7); c.stroke(); break; }
     case 'crown': case 'crown_s': c.fillStyle = k === 'crown' ? '#ffcc1f' : '#d5dbe5'; c.beginPath(); c.moveTo(-4, -3.4); c.lineTo(-4.4, -8.6); c.lineTo(-2, -6.2); c.lineTo(0, -9.6); c.lineTo(2, -6.2); c.lineTo(4.4, -8.6); c.lineTo(4, -3.4); c.closePath(); c.fill(); ol(.7);
       c.fillStyle = k === 'crown' ? '#e8202a' : '#4aa3f5'; circ(0, -5, 1); c.fillStyle = k === 'crown' ? '#4aa3f5' : '#ff5fa2'; circ(-2.6, -4.6, .7); circ(2.6, -4.6, .7); break;
@@ -3494,6 +3536,10 @@ function drawHand(k, el, hd, t, moving, ol, bodyAng){
     case 'pencil': c.fillStyle = '#ffc93c'; c.fillRect(-1, -1, 9, 2); c.fillStyle = '#ff8fb0'; c.fillRect(-2.2, -1, 1.4, 2); c.fillStyle = '#f3d6a8'; c.beginPath(); c.moveTo(8, -1); c.lineTo(10.5, 0); c.lineTo(8, 1); c.fill(); c.fillStyle = '#2a2a33'; c.beginPath(); c.moveTo(9.6, -.35); c.lineTo(10.5, 0); c.lineTo(9.6, .35); c.fill(); break;
     case 'sword': c.fillStyle = '#6e452d'; c.fillRect(-1.5, -.6, 3, 1.2); c.fillStyle = '#c9a227'; c.fillRect(1.4, -2, 1.2, 4); c.fillStyle = '#dfe6f0'; c.beginPath(); c.moveTo(2.6, -.9); c.lineTo(11.5, -.6); c.lineTo(12.8, 0); c.lineTo(11.5, .6); c.lineTo(2.6, .9); c.fill(); ol(.4); break;
     case 'lightblade': c.fillStyle = '#4a4f62'; c.fillRect(-1.6, -.8, 3.6, 1.6); c.shadowColor = '#4de8ff'; c.shadowBlur = 6*glowScale; c.strokeStyle = '#bff6ff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(2.2, 0); c.lineTo(14, 0); c.stroke(); c.shadowBlur = 0; break;
+    case 'candycane': { const cane = () => { c.beginPath(); c.moveTo(-1.5, 0); c.lineTo(8, 0); c.arc(8, -2, 2, Math.PI/2, -Math.PI*.75, true); }; c.lineCap = 'round';
+      c.strokeStyle = OL; c.lineWidth = 2.6; cane(); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1.7; cane(); c.stroke(); c.lineCap = 'butt'; c.setLineDash([1.4, 1.4]); c.strokeStyle = '#e8202a'; cane(); c.stroke(); c.setLineDash([]); break; }
+    case 'sparkler': { c.strokeStyle = '#8a8fa0'; c.lineWidth = .7; c.beginPath(); c.moveTo(-1, 0); c.lineTo(8, 0); c.stroke(); c.save(); c.shadowColor = '#ffb020'; c.shadowBlur = 5*glowScale; c.fillStyle = '#fff6c8'; circ(8.4, 0, 1.2);
+      for (let i = 0; i < 9; i++) { const q = ((t*.003) + i*.37) % 1, a = i*.7 + Math.floor(t*.003 + i*.37)*1.3; c.strokeStyle = i % 3 ? '#ffd23f' : '#ff8a5a'; c.lineWidth = .55*(1 - q) + .15; c.beginPath(); c.moveTo(8.4 + Math.cos(a)*(1 + q*3), Math.sin(a)*(1 + q*3)); c.lineTo(8.4 + Math.cos(a)*(2 + q*4.5), Math.sin(a)*(2 + q*4.5)); c.stroke(); } c.restore(); break; }
     case 'hammer': c.fillStyle = '#8a5a32'; c.fillRect(-1, -.6, 9, 1.2); c.fillStyle = '#9aa0b5'; rr(7, -2.8, 3.4, 5.6, .8); c.fill(); ol(.5); break;
     case 'wand': c.fillStyle = '#2a2a33'; c.fillRect(-1, -.5, 8, 1); star(8, 0, 2.4, '#ffd23f'); if ((t % 600) < 300) { c.fillStyle = '#fff'; c.fillRect(10, -2.5, .7, .7); } break;
     case 'scepter': c.fillStyle = '#e0b020'; c.fillRect(-2, -.6, 11, 1.2); c.fillStyle = '#c0263a'; c.shadowColor = '#ff5a6a'; c.shadowBlur = 4*glowScale; circ(10, 0, 1.9); c.shadowBlur = 0; c.fillStyle = '#e0b020'; c.beginPath(); c.moveTo(8, -2.4); c.lineTo(9, 0); c.lineTo(8, 2.4); c.fill(); break;
@@ -3530,6 +3576,14 @@ function drawPet(k, x, y, t){
     case 'fairypet': { c.shadowColor = '#ffe9a8'; c.shadowBlur = 6*glowScale; c.fillStyle = '#fff6c8'; circ(0, 0, 2.2); c.shadowBlur = 0; const fl = Math.sin(t*.05); c.fillStyle = 'rgba(190,230,255,.85)'; c.beginPath(); c.ellipse(-2, -1.6, 1.4, 3 + fl*.5, -.6, 0, 7); c.ellipse(2, -1.6, 1.4, 3 + fl*.5, .6, 0, 7); c.fill(); if ((t % 500) < 250) { c.fillStyle = '#fff'; c.fillRect(-4, 3, .7, .7); c.fillRect(3, 4, .7, .7); } break; }
     case 'ufo': c.fillStyle = 'rgba(150,230,255,.8)'; c.beginPath(); c.ellipse(0, -1.6, 2.6, 2.4, 0, Math.PI, 0); c.fill(); c.fillStyle = '#9aa0b5'; c.beginPath(); c.ellipse(0, 0, 6, 1.8, 0, 0, 7); c.fill(); ol(); for (let i = 0; i < 3; i++) { c.fillStyle = (Math.floor(t/200) + i) % 3 ? '#ffd23f' : '#ff5252'; circ(-3 + i*3, .3, .6); } break;
     case 'dragonpet': { c.fillStyle = '#5fbf6a'; c.beginPath(); c.ellipse(0, 1, 3.6, 2.8, 0, 0, 7); c.fill(); ol(); circ(3, -1.6, 2.2); c.beginPath(); c.arc(3, -1.6, 2.2, 0, 7); ol(.5); const fl = Math.sin(t*.03)*1.5; c.fillStyle = '#3f9e4c'; c.beginPath(); c.moveTo(-1, -1); c.lineTo(-4, -5 - fl); c.lineTo(-5, -1 - fl*.5); c.closePath(); c.fill(); ol(.5); c.fillStyle = OL; circ(3.8, -2.2, .5); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(2, -3.4); c.lineTo(2.4, -5); c.lineTo(3, -3.6); c.fill(); break; }
+    case 'snowman': { c.rotate(Math.sin(t*.003)*.08); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 2, 3.7, 0, 7); c.fill(); ol(.6); c.beginPath(); c.arc(0, -2.8, 2.7, 0, 7); c.fill(); ol(.6);
+      c.fillStyle = '#2a2a33'; c.fillRect(-2.6, -5.6, 5.2, .9); c.fillRect(-1.6, -8.2, 3.2, 2.8); c.fillStyle = '#e8202a'; c.fillRect(-1.6, -6.3, 3.2, .7);
+      eyes(-.4, -3.3, .4); c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(.8, -2.7); c.lineTo(3.8, -2.2); c.lineTo(.8, -1.8); c.fill();
+      c.strokeStyle = '#e8202a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2.3, -.7); c.lineTo(2.3, -.7); c.moveTo(-1.6, -.5); c.lineTo(-2.4, 2.2); c.stroke(); c.fillStyle = '#2a2a33'; circ(.6, 1.6, .4); circ(.6, 3.4, .4); break; }
+    case 'penguin': { const fl = Math.sin(t*.02); c.fillStyle = '#ff9f2e'; c.beginPath(); c.ellipse(-1.4, 4.6, 1.5, .7, 0, 0, 7); c.ellipse(1.8, 4.6, 1.5, .7, 0, 0, 7); c.fill();
+      c.fillStyle = '#2b3a5e'; c.beginPath(); c.ellipse(0, 0, 3.9, 4.9, 0, 0, 7); c.fill(); ol(.6); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(1, 1, 2.6, 3.5, 0, 0, 7); c.fill();
+      c.fillStyle = '#1f2b48'; c.save(); c.translate(-2.4, -.6); c.rotate(.5 + fl*.4); c.beginPath(); c.ellipse(-.6, 1.6, 1, 2.5, 0, 0, 7); c.fill(); c.restore();
+      eyes(.4, -2, .5); c.fillStyle = '#ff9f2e'; c.beginPath(); c.moveTo(2.4, -1.6); c.lineTo(5, -.9); c.lineTo(2.4, -.3); c.fill(); c.fillStyle = 'rgba(255,120,150,.6)'; circ(.4, -.7, .55); break; }
     case 'w_griffin': { const fl = Math.sin(t*.022);
       c.fillStyle = '#c9952b'; c.beginPath(); c.moveTo(-1, -1); c.lineTo(-8, -8 - fl*3); c.lineTo(-5, -5 - fl*2); c.lineTo(-9, -4 - fl*2); c.lineTo(-2, 0); c.fill(); ol(.5);
       c.fillStyle = '#e0b04a'; c.beginPath(); c.ellipse(-.5, .5, 4.4, 2.8, 0, 0, 7); c.fill(); ol(.6);
@@ -3601,6 +3655,11 @@ function drawTrail(kind, sample, look){
       c.shadowColor = '#7fdfff'; c.shadowBlur = 5*glowScale; c.strokeStyle = '#e6fbff'; c.lineWidth = 1; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.globalAlpha = .9; c.stroke(); c.shadowBlur = 0; break; }
     case 'rainbow': { const cols = ['#ff4d4d','#ff9f1a','#ffe14d','#4dd26b','#4da6ff','#9d6bff'], pts = []; for (let k = 0; k <= 16; k++) pts.push(sample(k, .022));
       for (let i = 0; i < cols.length; i++) { c.strokeStyle = cols[i]; c.lineWidth = 1.25; c.lineCap = 'butt'; for (let k = 0; k < 16; k++) { c.globalAlpha = .85*(1 - k/16); c.beginPath(); c.moveTo(pts[k].x - 2, pts[k].y - 15 + i*1.2); c.lineTo(pts[k+1].x - 2, pts[k+1].y - 15 + i*1.2); c.stroke(); } } break; }
+    case 'crystals': parts(9, .055, (p, k, a) => { const r = 1 + a*2.4; c.save(); c.translate(p.x - 4 + wob(k, 5), p.y - 11 + Math.cos(k*1.9)*4 + (1 - a)*4); c.rotate(now*.0015 + k); c.strokeStyle = k % 2 ? '#ffffff' : '#bfeaff'; c.lineWidth = .6; c.lineCap = 'round'; c.beginPath();
+      for (let i = 0; i < 6; i++) { const q = i*Math.PI/3, x = Math.cos(q), y = Math.sin(q); c.moveTo(0, 0); c.lineTo(x*r, y*r); for (const d of [-.6, .6]) { c.moveTo(x*r*.55, y*r*.55); c.lineTo(x*r*.55 + Math.cos(q + d)*r*.4, y*r*.55 + Math.sin(q + d)*r*.4); } } c.stroke(); c.restore(); }); break;
+    case 'fireworks': for (let i = 0; i < 3; i++) { const u = now*.0011 + i/3, q = u % 1, n = Math.floor(u) + i*5, p = sample(5 + i*5, .035), x = p.x - 4, y = p.y - 24 - (n % 3)*4, hue = n*67 % 360;
+      if (q < .3) { c.globalAlpha = .9; c.fillStyle = '#ffe9a8'; circ(x, p.y - 8 + (y - p.y + 8)*q/.3, .8); }
+      else { const e = (q - .3)/.7; for (let j = 0; j < 10; j++) { const a = j*Math.PI/5, r = 9*Math.sqrt(e); c.globalAlpha = 1 - e; c.fillStyle = `hsl(${hue + (j % 2)*40}, 95%, 68%)`; circ(x + Math.cos(a)*r, y + Math.sin(a)*r + e*e*4, 1.1*(1 - e*.6)); } } } break;
     case 'w_comet': { const p0 = sample(1, .02);
       parts(16, .03, (p, k, a) => { c.fillStyle = `rgba(160,220,255,${.5*a})`; circ(p.x - 2, p.y - 12, 1 + a*3); if (k % 3 === 0) star(p.x - 2 + Math.sin(k*2 + now*.01)*3, p.y - 12 + Math.cos(k*1.7)*3, 1.2*a + .4, '#ffffff'); });
       c.globalAlpha = 1; c.save(); c.shadowColor = '#bfe6ff'; c.shadowBlur = 6*glowScale; c.fillStyle = '#ffffff'; circ(p0.x - 1, p0.y - 12, 2.2); c.restore(); break; }
@@ -3672,7 +3731,7 @@ const RIDE_SEAT = {
   none: {pose: 'cart', dy: -6, front: 1}, wood: {pose: 'cart', dy: -6, front: 1}, red: {pose: 'cart', dy: -6, front: 1}, gold: {pose: 'cart', dy: -6, front: 1},
   taxi: {pose: 'car', dy: -6, front: 1}, police: {pose: 'car', dy: -6, front: 1}, sports: {pose: 'car', dy: -5.5, front: 1},
   kart: {pose: 'kart', dy: -4, front: 1}, f1: {pose: 'kart', dy: -4.5, front: 1}, tub: {pose: 'tub', dy: -3.5, dx: -4, front: 1},
-  rocket: {pose: 'straddle', dy: -7.5, front: 0}, dragonride: {pose: 'straddle', dy: -8.5, front: 0}, a_chariot: {pose: 'cart', dy: -6, front: 1}
+  rocket: {pose: 'straddle', dy: -7.5, front: 0}, dragonride: {pose: 'straddle', dy: -8.5, front: 0}, a_chariot: {pose: 'cart', dy: -6, front: 1}, sleigh: {pose: 'cart', dy: -5, dx: 1, front: 1}
 };
 function drawHero(x, y, o, look){
   if (o.mode === 'sleep') return drawSleep(x, y, o.t, look);
@@ -3814,13 +3873,14 @@ function logSession(start, how){
 /* the day's study time goes into the lifetime / weekly stats. On the first open of a new day the day ends
    while the page is still loading (before the stats code is ready), so it is queued and added a moment later. */
 var statsReady = false;
-function statsQueue(sm){ bank.statsQ = (bank.statsQ || []).concat([sm]); if (statsReady) statsFlush(); }
-function statsFlush(){ const q = bank.statsQ || []; bank.statsQ = []; for (const sm of q) { try { statsOnFinish(sm); } catch (e) {} } saveBank(); }
+function statsQueue(sm){ bank.statsQ = (bank.statsQ || []).concat([{...sm, day: {d: st.d, base: st.base, draw: st.draw, acc: msOf(st), run: false, t0: 0, mult: 1, ff: null}}]); if (statsReady) statsFlush(); }
+function statsFlush(){ const q = bank.statsQ || []; bank.statsQ = []; for (const sm of q) { const cur = st; if (sm.day) st = sm.day; try { statsOnFinish(sm); } catch (e) {} finally { st = cur; } } saveBank(); }
+const atkKeep = () => [...(st.atk && !st.atk.done ? [st.atk] : []), ...(st.atkQ || [])];   // attacks still waiting survive a new day or race
 function finishDay(){
   if (st.run) { logSession(st.runT0, 'day'); commit(); st.run = false; }
-  const sm = daySummary(st);
+  const sm = daySummary(st), wait = atkKeep();
   bank.last = sm; bank.earned += sm.coins; bank.base = 0; statsQueue(sm); saveBank();
-  st = fresh(0, {at: Date.now(), w: Math.floor(Math.min(NST - 1, st.base + sm.stages)/6)}); save();
+  st = fresh(0, {at: Date.now(), w: Math.floor(Math.min(NST - 1, st.base + sm.stages)/6)}); if (wait.length) st.atkQ = wait; save();
   return sm;
 }
 /* in a room the cycle is the RACE, not the calendar day: a new race (someone reached 72) resets
@@ -3828,13 +3888,13 @@ function finishDay(){
 const inRoom = () => !!roomCodeLS();
 function raceReset(rn){
   if (st.run) commit();
-  const sm = daySummary(st);
+  const sm = daySummary(st), wait = atkKeep();
   bank.last = sm; bank.earned += sm.coins; bank.base = 0; if (sm.ms > 0) statsQueue(sm); saveBank();
   const wasRun = st.run, wasNight = st.night;
   st = fresh(0, wasNight && !wasRun ? wasNight : null);
   try { st.draw = roomDraw(roomCodeLS(), dayKey() + ':' + rn); } catch (e) {}
   st.drawSeen = true;                       // a new race shouldn't pop the lottery over your study
-  st.raceNo = rn;
+  st.raceNo = rn; if (wait.length) st.atkQ = wait;
   if (wasRun) { st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); }
   save();
   try { vsPushNow(); } catch (e) {}
@@ -3963,20 +4023,37 @@ function ui(){
 const pv = $('pv'), pctx = pv.getContext('2d');
 let shopCat = 'color', trial = null;
 const owned = (cat, id) => id === 'none' || (worldItem(cat, id) ? (typeof wclrN === 'function' && wclrN(worldItem(cat, id)[0]) >= worldItem(cat, id)[1]) : false) || (wrItem(cat, id) ? (typeof wrCount === 'function' && wrCount(wrItem(cat, id)[0]) >= wrItem(cat, id)[1]) : false) || (achItem(cat, id) ? (bank.ach || []).includes(achItem(cat, id)) : false) || (refNeed(cat, id) ? (bank.refCount || 0) >= refNeed(cat, id) : false) || (cat === 'color' && id === 'comp' ? (typeof compN === 'function' && compN() >= 1) : cat === 'champ' && id === 'champ' ? champW() >= 1 : awardNeed(cat, id) ? (bank.vsAwards || 0) >= awardNeed(cat, id) : bank.owned.includes(cat + ':' + id));
+/* a small picture of the hero wearing one item (drawn once, then reused) */
+const thumbs = new Map();
+function shopThumb(cat, id){
+  const col = bank.eq.color || 'orange', key = [cat, id, cat === 'color' ? '' : col, cat === 'champ' ? champW() + ':' + (bank.vsAwards || 0) : ''].join('|');
+  if (thumbs.has(key)) return thumbs.get(key);
+  const cvT = document.createElement('canvas'); cvT.width = cvT.height = 112;
+  const look = lookOf({color: col, [cat]: id}, Math.max(1, champW()), bank.vsAwards || 0), t0 = 1000, n0 = now, g0 = glowScale, c0 = c;
+  const [z, x, y] = {head: [5, 10, 41], face: [6.6, 7, 36], color: [3.4, 16, 31], ride: [2.35, 24, 38], trail: [2.3, 36, 40], back: [2.9, 22, 34], hand: [2.75, 15, 34], pet: [6, 9.5, 10], champ: [2.7, 20, 34]}[cat] || [3, 18, 32];
+  try {
+    c = cvT.getContext('2d'); glowScale = z; now = t0; c.setTransform(z, 0, 0, z, 0, 0);
+    const o = {mode: cat === 'trail' ? 'run' : 'idle', ph: 1, t: t0, face: 1, flip: 0, vy: 0};
+    if (cat === 'pet') { if (id !== 'none') drawPet(look, x, y, t0); }
+    else if (cat === 'ride') drawHero(x, y, {...o, mode: 'cart', cart: true, x: 0, tilt: 0}, look);
+    else { if (cat === 'trail' && id !== 'none') drawTrail(id, (k, dt) => ({x: x - k*dt*75, y, o: {...o}}), look); drawHero(x, y, o, look); }
+  } finally { c = c0; glowScale = g0; now = n0; }
+  thumbs.set(key, cvT); return cvT;
+}
 function shopRender(){
   const wl = wallet();
   $('sbal').textContent = num(wl);
   $('stabs').innerHTML = Object.keys(SHOP).map(k => `<button data-cat="${k}" class="${k === shopCat ? 'on' : ''}">${SHOP[k].name}</button>`).join('');
-  const have = Object.keys(SHOP).reduce((a, k) => a + (SHOP[k].special ? 0 : SHOP[k].items.filter(i => !awardNeed(k, i[0]) && !refNeed(k, i[0]) && !achItem(k, i[0]) && !wrItem(k, i[0]) && owned(k, i[0])).length), 0);
+  const have = Object.keys(SHOP).reduce((a, k) => a + (SHOP[k].special ? 0 : SHOP[k].items.filter(i => !isBonus(k, i[0]) && owned(k, i[0])).length), 0);
   $('scomp').textContent = `コンプリート ${have} / ${ALL_ITEMS}`;
   $('scat').textContent = `${SHOP[shopCat].name}：${SHOP[shopCat].items.filter(i => owned(shopCat, i[0])).length} / ${SHOP[shopCat].items.length}`;
-  $('sitems').innerHTML = SHOP[shopCat].items.map(it => {
-    const [id, name, , col] = it;
+  const fresh1 = i => NEW_ITEMS.has(shopCat + ':' + i[0]), its = SHOP[shopCat].items;
+  $('sitems').innerHTML = [its[0], ...its.slice(1).filter(fresh1), ...its.slice(1).filter(i => !fresh1(i))].map(it => {
+    const [id, name] = it;
     const tag = (bank.eq[shopCat] || 'none') === id ? '<em class="own">装備中</em>' : owned(shopCat, id) ? '<em class="own">持っている</em>' : worldItem(shopCat, id) ? `<em>W${worldItem(shopCat, id)[0]}を${worldItem(shopCat, id)[1]}回クリアで解放</em>` : shopCat === 'color' && id === 'comp' ? '<em>16コンプリートで解放</em>' : shopCat === 'champ' && id === 'champ' ? '<em>全クリで解放</em>' : awardNeed(shopCat, id) ? `<em>🎖参加賞${awardNeed(shopCat, id)}回で解放</em>` : refNeed(shopCat, id) ? `<em>💌招待${refNeed(shopCat, id)}人で解放</em>` : achItem(shopCat, id) ? `<em>🏅実績で解放</em>` : wrItem(shopCat, id) ? `<em>🏆週間ランキングで解放</em>` : `<em>${num(it.price)} コイン</em>`;
-    const swc = {rainbow:'conic-gradient(#ff4d4d,#ffe14d,#4dd26b,#4da6ff,#9d6bff,#ff4d4d)', gold:'linear-gradient(135deg,#fff1a8,#e8b100)', silver:'linear-gradient(135deg,#fff,#a8b0bd)', ice:'linear-gradient(135deg,#fff,#9fe3ff)', lava:'linear-gradient(135deg,#ffd23f,#e8402a)', neon:'#39ff88', ghost:'rgba(230,238,255,.6)', shadow:'linear-gradient(135deg,#a259ff,#1d1528)', galaxy:'linear-gradient(135deg,#7a5cff,#1d1b4a)'}[col] || col;
-    const ct = tierOf(Math.max(1, champW())), sw = shopCat === 'color' ? `<i style="background:${swc}"></i>` : shopCat === 'champ' && id === 'champ' ? `<i style="background:${ct[2] === 'rainbow' ? 'conic-gradient(#ff4d4d,#ffe14d,#4dd26b,#4da6ff,#9d6bff,#ff4d4d)' : ct[2]}"></i>` : '';
-    return `<button data-id="${id}" class="${trial[shopCat] === id ? 'sel' : ''}">${sw}<span>${name}</span>${tag}</button>`;
+    return `<button data-id="${id}" class="${trial[shopCat] === id ? 'sel' : ''}${owned(shopCat, id) ? '' : ' lock'}">${fresh1(it) ? '<u>NEW</u>' : ''}<canvas width="112" height="112" aria-hidden="true"></canvas><span>${name}</span>${tag}</button>`;
   }).join('');
+  $('sitems').querySelectorAll('[data-id]').forEach(b => { try { b.querySelector('canvas').getContext('2d').drawImage(shopThumb(shopCat, b.dataset.id), 0, 0); } catch (e) {} });
   if (shopCat === 'champ') { const w = champW(), t = tierOf(Math.max(1, w)), nx = nextTier(w);
     $('scat').textContent = `全クリ ${w}回` + (w ? `・いまの色「${t[1]}」${nx ? `（あと${nx[0] - w}回で${nx[1]}）` : '（最高ランク！）'}` : '（72ステージ全クリするともらえます）'); }
   const id = trial[shopCat] || 'none', it = item(shopCat, id), a = $('sact');
@@ -4257,9 +4334,10 @@ async function rpc(name, args){
 }
 let spec = null, specTxt = '';   // the friend being watched (declared early: vsRender runs at startup)
 const myKey = () => fb.uid;
+let vsPulledAt = 0;
 let myCheer = null;   // the last cheer stamp this player sent ({to, k, at})
 const myEntry = () => ({wk: typeof weekKey === 'function' ? weekKey(st.d) : '', wkms: typeof weekMs === 'function' ? Math.round(weekMs()) : 0, ch: myCheer,n: (fb.name || 'ななし').slice(0, 10), acc: Math.round(st.acc), t0: Math.round(st.t0), run: !!st.run, mult: st.mult || 1, ft: st.ff ? Math.round(st.ff.target) : 0,
-  base: st.base, dr: (st.draw || []).join(''), d: st.d, tot: Math.round(Math.min(dayLen(st)*1000, studyMs()) + (st.lost || 0)), lost: st.lost || 0, ak: (typeof myAtks !== 'undefined' && myAtks.length ? myAtks.filter(x => Date.now() - x.at < 30*60e3) : undefined), ar: (typeof myAtkRes !== 'undefined' ? myAtkRes : undefined), coins: dayCoins(st), night: !!st.night, up: Date.now(), lk: JSON.stringify({eq: bank.eq, w: (typeof allcN === 'function' ? allcN() : 0), a: bank.vsAwards || 0}),
+  base: st.base, dr: (st.draw || []).join(''), d: st.d, tot: Math.round(Math.min(dayLen(st)*1000, studyMs()) + (st.lost || 0)), lost: st.lost || 0, ak: typeof atkOut === 'function' ? atkOut() : undefined, ar: typeof myAtkRes !== 'undefined' && myAtkRes && myAtkRes.length ? myAtkRes : undefined, coins: dayCoins(st), night: !!st.night, up: Date.now(), lk: JSON.stringify({eq: bank.eq, w: (typeof allcN === 'function' ? allcN() : 0), a: bank.vsAwards || 0}),
   ac: (typeof allcN === 'function' ? allcN() : 0),
   allc: !!st.allAt, comp: !!st.compAt, allcAt: st.allAt || 0, rv: 3,
   rs0: (st.run && !st.ff && !st.night) ? (st.runT0 || st.t0 || 0) : 0});
@@ -4272,7 +4350,7 @@ async function vsPull(){
   if (!fb.room) return;
   const rows = await rpc('quest_room', {p_room: fb.room}) || [], out = {};
   for (const r of rows) if (r && r.data && typeof r.data === 'object') out[r.member_id] = {...r.data, n: String(r.data.n || 'ななし').slice(0, 10), base: Math.max(0, Math.min(NST - 1, +r.data.base || 0)), dr: String(r.data.dr || '').slice(0, NST)};
-  room = out; vsErr = '';
+  room = out; vsErr = ''; vsPulledAt = Date.now();
   try {
     board = await rpc('quest_board', {p_room: fb.room});
     roomInfo = await rpc('quest_room_info', {p_room: fb.room});
@@ -4706,7 +4784,7 @@ function showTab(t){
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (t === 'mis') misRender();
   if (t === 'vs') { try { vsRender(); } catch (e) {} rankRender(); }
-  if (t === 'home') raceRender();
+  if (t === 'home') { raceRender(); try { wkRender(); } catch (e) {} }
   if (t === 'acct') renderSessions();
 }
 const SESS_HOW = {stop: ['手動で停止', ''], auto: ['自動停止', '⚠ つけっぱなしかも'], sleep: ['おやすみ', ''], day: ['日付が変わった', '']};
@@ -4765,12 +4843,12 @@ function statsOnFinish(sm){
   if (sm.all) bank.allcN = (bank.allcN || 0) + 1;
   if (sm.comp) bank.comp = (bank.comp || 0) + 1;
   { const rn = sm.reachedN || 0; bank.wclr = bank.wclr || {}; if (rn >= 78) bank.wclr[13] = (bank.wclr[13] || 0) + 1; if (rn >= 84) bank.wclr[14] = (bank.wclr[14] || 0) + 1; if (rn >= 90) bank.wclr[15] = (bank.wclr[15] || 0) + 1; }
-  if (!sm.late) try { // courses cleared and enemies defeated today (st is still today's day here)
+  if (sm.day) try { // courses cleared and enemies defeated today (st is still today's day here)
     const cv = {...(bank.cv || {})}; for (let i = 0; i < sm.stages; i++) { const v = vIn(st, st.base + i); if (v >= 3) cv[v] = (cv[v] || 0) + 1; }
     bank.cv = cv; bank.foes = (bank.foes || 0) + stompsToday();
   } catch (e) {}
   const wk = weekKey(sm.d);
-  if (!sm.late) try { const add = {cv: {}, foes: stompsToday()}; for (let i = 0; i < sm.stages; i++) { const v = vIn(st, st.base + i); if (v >= 3) add.cv[v] = (add.cv[v] || 0) + 1; }
+  if (sm.day) try { const add = {cv: {}, foes: stompsToday()}; for (let i = 0; i < sm.stages; i++) { const v = vIn(st, st.base + i); if (v >= 3) add.cv[v] = (add.cv[v] || 0) + 1; }
     const w0 = bank.wkc && bank.wkc.k === wk ? bank.wkc : {k: wk, cv: {}, foes: 0};
     bank.wkc = {k: wk, cv: {3: (w0.cv[3] || 0) + (add.cv[3] || 0), 4: (w0.cv[4] || 0) + (add.cv[4] || 0), 5: (w0.cv[5] || 0) + (add.cv[5] || 0)}, foes: w0.foes + add.foes};
   } catch (e) {}
@@ -4785,18 +4863,6 @@ const weekMs = () => {
   for (const [d, ms] of Object.entries(bank.wd || {})) if (weekKey(d) === wk) t += ms;
   return t + todayMs();
 };
-statsReady = true;
-for (const sm of bank.statsQ || []) sm.late = sm.late || sm.d !== st.d;   // queued at startup: today's st is already the new day
-statsFlush();
-{ // repair: days that ended on opening the app were never added (the old bug). The last one is still in bank.last.
-  const l = bank.last;
-  if (l && l.d && l.ms >= 60000 && dayNum(l.d) > dayNum(bank.lastDay) && !(bank.wd && bank.wd[l.d]) && weekKey(l.d) === weekKey(st.d)) {
-    bank.wd = bank.wd || {}; bank.wd[l.d] = l.ms;   // its totalMs was already added before the old code failed
-    bank.days = (bank.days || 0) + 1; bank.streak = bank.lastDay === prevDay(l.d) ? (bank.streak || 0) + 1 : 1; bank.lastDay = l.d;
-    bank.best = Math.max(bank.best || 0, l.ms); saveBank();
-  }
-}
-
 /* ---------- daily missions ---------- */
 const STOMP_KEY = 'quest-foes-v1';
 let foeCounts = {}; try { foeCounts = JSON.parse(localStorage.getItem(STOMP_KEY) || '{}'); } catch (e) {}
@@ -4807,6 +4873,17 @@ function stompsToday(){
   if (st.base + k < NST) { const Lx = stg(st.base + k), s = Tt - k*STAGE; n += Lx.enemies.filter(e => e.t <= s).length + Lx.carries.filter(o => o.tH <= s).length + Lx.cfoes.filter(f => f.t <= s).length; }
   return n;
 }
+statsReady = true;
+statsFlush();
+{ // repair: days that ended on opening the app were never added (the old bug). The last one is still in bank.last.
+  const l = bank.last;
+  if (l && l.d && l.ms >= 60000 && dayNum(l.d) > dayNum(bank.lastDay) && !(bank.wd && bank.wd[l.d]) && weekKey(l.d) === weekKey(st.d)) {
+    bank.wd = bank.wd || {}; bank.wd[l.d] = l.ms;   // its totalMs was already added before the old code failed
+    bank.days = (bank.days || 0) + 1; bank.streak = bank.lastDay === prevDay(l.d) ? (bank.streak || 0) + 1 : 1; bank.lastDay = l.d;
+    bank.best = Math.max(bank.best || 0, l.ms); saveBank();
+  }
+}
+
 function courseClears(cv){ const k = Math.floor(trueT()/STAGE); let n = 0; for (let i = 0; i < k; i++) if (vIn(st, st.base + i) === cv) n++; return n; }
 const MIS_POOL = [
   {k: 'study', ic: '⏱', lv: [60, 90, 120, 180], name: n => `${n >= 60 ? n/60 + '時間' : n + '分'}勉強する`, cur: () => todayMs()/60000, unit: '分'},
@@ -4970,7 +5047,7 @@ function bonusCoins(){
   } catch (e) { return 0; }
 }
 function misBadge(){ try { const ms = todayMis(), got = misGot(st.d), n = ms.filter((m, i) => !got.includes(i) && misProgress(m) >= m.need).length + evClaimable(); $('misdot').hidden = !n; $('misdot').textContent = n; } catch (e) {} }
-setInterval(() => { achCheck(); misBadge(); if (curTab === 'mis') { misRender(); achRender(); } if (curTab === 'vs') rankRender(); if (curTab === 'home') raceRender(); }, 3000);
+setInterval(() => { achCheck(); misBadge(); if (curTab === 'mis') { misRender(); achRender(); } if (curTab === 'vs') rankRender(); if (curTab === 'home') { raceRender(); wkRender(); } }, 3000);
 const _misRender = misRender; misRender = function(){ _misRender(); achRender(); };
 
 /* ---------- weekly ranking and cheers (room members) ---------- */
@@ -5001,7 +5078,7 @@ function rankRender(){
   const box = $('rkbox'); box.hidden = !fb.room; if (!fb.room) return;
   document.querySelectorAll('#rkseg button').forEach(b => b.classList.toggle('on', b.dataset.rk === rkMode));
   if (rkMode === 'race') {
-    $('rkl').innerHTML = raceRows().map((r, i) => raceRow(r, i, true)).join('') + `<p class="vsn" style="margin:8px 0 0">📣で応援スタンプを送れます（15秒に1回まで）。名前をタップするとその人の画面を見られます。</p><p class="vsn" style="margin:6px 0 0">⚔️は ${num(ATK_COST)} コインで「刺客」を送ります。相手の次のコースに、いま走っているコースの敵が1体あらわれ、10%の確率でふみつけられず相手はゲームオーバー（そのコースの最初からやり直し）。ふまれたら失敗です。</p>`;
+    $('rkl').innerHTML = raceRows().map((r, i) => raceRow(r, i, true)).join('') + `<p class="vsn" style="margin:8px 0 0">📣で応援スタンプを送れます（15秒に1回まで）。名前をタップするとその人の画面を見られます。</p><p class="vsn" style="margin:6px 0 0">⚔️は ${num(ATK_COST)} コインで「刺客」を送ります。相手の次のコースに、いま走っているコースの敵が1体あらわれ、10%の確率でふみつけられず相手はゲームオーバー（そのコースの最初からやり直し）。ふまれたら失敗です。相手に届かなかったときはコインが戻ります。</p>`;
     return;
   }
   const mine = myKey(), wk = weekKey(st.d), rows = [];
@@ -5040,7 +5117,15 @@ setInterval(cheerCheck, 2000);
    course, including ones added later. 90%: the hero stomps it. 10%: it can't be stomped -> game over, and the
    rival restarts that course from its beginning (study time is kept: only the game progress rewinds). ---------- */
 const ATK_COST = 10000, ATK_FAIL = .10, ATK_TTL = 30*60e3, ATK_OVER = 2.8;
-var myAtks = [], myAtkRes = null;   // sent attacks / last result report (both travel inside my room entry)
+const atkLoad = k => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+var myAtks = atkLoad('quest-atk-out'), myAtkRes = atkLoad('quest-atk-res');   // attacks sent and not settled yet / my last reports (both kept on the device and sent inside my room entry)
+const atkStore = () => { try { localStorage.setItem('quest-atk-out', JSON.stringify(myAtks)); localStorage.setItem('quest-atk-res', JSON.stringify(myAtkRes)); } catch (e) {} };
+function atkOut(){ const l = (myAtks || []).filter(x => !x.ok && Date.now() - x.at < ATK_TTL).slice(-5); return l.length ? l : undefined; }
+function atkRefund(id, why){
+  const a = myAtks.find(x => x.id === id); if (!a) return;
+  myAtks = myAtks.filter(x => x.id !== id); atkStore(); bank.earned += ATK_COST; saveBank(); ui();
+  toast(`💰 ${why} ${num(ATK_COST)} コインを返しました`, 6000); sfx('coin');
+}
 let atkSeen = {}; try { atkSeen = JSON.parse(localStorage.getItem('quest-atk-seen') || '{}'); } catch (e) {}
 let atkCool = 0;
 const atkSaveSeen = () => { const lim = Date.now() - 864e5; for (const k of Object.keys(atkSeen)) if (atkSeen[k] < lim) delete atkSeen[k]; try { localStorage.setItem('quest-atk-seen', JSON.stringify(atkSeen)); } catch (e) {} };
@@ -5049,12 +5134,13 @@ function atkSend(toKey, toName){
   if (!fb.room || !toKey) return;
   const t = Date.now();
   if (t < atkCool) { toast('すこし待ってから、また送れます', 2500); return; }
+  if (myAtks.filter(x => !x.ok).length >= 5) { toast('まだ届いていない刺客が5体います。届くまで待ってください', 4000); return; }
   if (wallet() < ATK_COST) { toast(`コインが足りません（${num(ATK_COST)}コイン必要・いま ${num(wallet())}）`, 4000); return; }
   if (!confirm(`${toName} に「刺客」を送りますか？\n\n${num(ATK_COST)} コインがかかります。\n相手の次のコースに、いま走っているコースの敵が1体あらわれます。\n10%の確率でふみつけられず、相手はゲームオーバー（そのコースの最初からやり直し）。ふまれたら失敗です。`)) return;
   const {si} = stageOf(trueT()), Lx = stg(si), TH = Lx.TH;
   const en = Lx.enemies.length ? Lx.enemies[Math.floor(Math.random()*Lx.enemies.length)].type : (TH.foes && TH.foes[Math.floor(Math.random()*TH.foes.length)]) || 'blob';
   bank.spent += ATK_COST; saveBank();
-  myAtks = myAtks.filter(x => t - x.at < ATK_TTL).concat([{to: toKey, id: myKey() + '-' + t, en, w: Math.floor(si/6), at: t}]).slice(-3);
+  myAtks = myAtks.filter(x => !x.ok).concat([{to: toKey, id: myKey() + '-' + t, en, w: Math.floor(si/6), at: t}]); atkStore();
   atkCool = t + 20000;
   vsPushNow(); sfx('boom'); ui();
   toast(`⚔️ ${toName} に刺客を送りました！ 相手の次のコースにあらわれます`, 5000);
@@ -5068,17 +5154,25 @@ function atkCheck(){
     for (const a of Array.isArray(e.ak) ? e.ak : []) {   // attacks aimed at me
       if (!a || a.to !== mine || !a.id || atkSeen[a.id] || !(Date.now() - a.at < ATK_TTL)) continue;
       atkSeen[a.id] = a.at; atkSaveSeen();
-      st.atkQ = st.atkQ || []; if (st.atkQ.length >= 5) continue;
-      st.atkQ.push({id: String(a.id).slice(0, 60), from: k, fn: String(e.n || 'ななし').slice(0, 10), en: ATK_TYPES.has(a.en) ? a.en : 'blob', w: Math.max(0, Math.min(THEMES.length - 1, +a.w || 0)), at: a.at}); save();
+      st.atkQ = st.atkQ || []; if (st.atkQ.length >= 5) { atkReport({from: k, id: a.id}, 2); continue; }
+      st.atkQ.push({id: String(a.id).slice(0, 60), from: k, fn: String(e.n || 'ななし').slice(0, 10), en: ATK_TYPES.has(a.en) ? a.en : 'blob', w: Math.max(0, Math.min(THEMES.length - 1, +a.w || 0)), at: a.at}); save(); atkReport({from: k, id: a.id}, 3);
       toast(`⚔️ ${e.n} から刺客が送られました！ 次のコースにあらわれます`, 7000); sfx('boom');
     }
-    const r = e.ar;   // how my attack went
-    if (r && r.to === mine && r.id && !atkSeen['r' + r.id] && Date.now() - r.at < ATK_TTL) {
+    for (const r of Array.isArray(e.ar) ? e.ar : e.ar ? [e.ar] : []) {   // how my attacks went: 0 stomped, 1 hit, 2 no room for it, 3 arrived
+      if (!r || r.to !== mine || !r.id) continue;
+      if (r.r === 2) { atkRefund(r.id, `${e.n} は刺客がいっぱいで届きませんでした。`); continue; }
+      const a = myAtks.find(x => x.id === r.id); if (a && !a.ok) { a.ok = 1; atkStore(); }
+      if (r.r === 3 || atkSeen['r' + r.id] || !(Date.now() - r.at < 20*3600e3)) continue;
       atkSeen['r' + r.id] = r.at; atkSaveSeen();
       toast(r.r ? `💀 ${e.n} に刺客がめいちゅう！ ゲームオーバーにしました！` : `😵 ${e.n} に刺客をふまれてしまいました…`, 7000); sfx(r.r ? 'clear' : 'stomp');
     }
   }
 }
+/* not picked up in time (the rival never opened the app): give the coins back. Only with a fresh view of the room. */
+setInterval(() => {
+  if (fb.room && Date.now() - vsPulledAt > 20000) return;
+  const a = myAtks.find(x => !x.ok && Date.now() - x.at > ATK_TTL + 10*60e3); if (a) atkRefund(a.id, '刺客が相手に届きませんでした。');
+}, 5000);
 setInterval(atkCheck, 2000);
 /* when the hero meets the 刺客: a stretch of plain ground in the planned course, late enough to see it coming */
 function atkSpot(Lx, id, minT){
@@ -5100,7 +5194,7 @@ function atkRewind(k){
   if (st.acc > to) { st.lost = (st.lost || 0) + (st.acc - to); st.acc = to; if (st.run) st.t0 = Date.now(); }
   st.resume = null; save();
 }
-function atkReport(a, dead){ myAtkRes = {to: a.from, id: a.id, r: dead ? 1 : 0, at: Date.now()}; try { vsPushNow(); } catch (e) {} }
+function atkReport(a, r){ myAtkRes = myAtkRes.filter(x => x.id !== a.id).concat([{to: a.from, id: a.id, r: +r, at: Date.now()}]).slice(-8); atkStore(); try { vsPushNow(); } catch (e) {} }
 /* per frame: start / advance / finish the attack on the current course. Returns what to draw, or null. */
 function atkStep(Td, si, s, all){
   const k = si - st.base; let a = st.atk;
@@ -5181,6 +5275,20 @@ function drawAtkOverlay(K, hx, hy){
     c.strokeText(K.txt, hx, yy); c.fillText(K.txt, hx, yy); c.restore();
   }
 }
+/* ---------- study time per day, one week at a time (the last 3 weeks are kept) ---------- */
+let wkBack = 0, wkHtml = '';
+const dayStr = t => t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate();
+const dayMs = d => ((bank.wd || {})[d] || 0) + (d === st.d ? todayMs() : 0);
+function wkDays(back){ const [y, m, d] = weekKey(st.d).split('-').map(Number); return Array.from({length: 7}, (_, i) => dayStr(new Date(y, m - 1, d - back*7 + i))); }
+function wkRender(){
+  const days = wkDays(wkBack), ms = days.map(dayMs), sum = a => a.reduce((x, y) => x + y, 0), prev = sum(wkDays(wkBack + 1).map(dayMs)), top = Math.max(3600e3, ...ms);
+  const md = d => d.split('-').slice(1).join('/'), name = ['今週', '先週', '先々週'][wkBack];
+  const h = `<div class="wkh"><h3>${name}の勉強<small>${md(days[0])}〜${md(days[6])}</small></h3><button data-wk="1" aria-label="前の週" ${wkBack >= 2 ? 'disabled' : ''}>◀</button><button data-wk="-1" aria-label="次の週" ${wkBack ? '' : 'disabled'}>▶</button></div>`
+    + `<div class="wkt">${fmtHM(wkBack ? sum(ms) : weekMs())}${wkBack < 2 && prev >= 60000 ? `<small>その前の週は ${fmtHM(prev)}</small>` : ''}</div>`
+    + `<div class="wkb">${days.map((d, i) => `<div class="${d === st.d ? 'td' : ''}"><span>${ms[i] >= 60000 ? fmtHM(ms[i]) : '&nbsp;'}</span><p><i style="height:${ms[i] >= 60000 ? Math.max(3, ms[i]/top*100) : 0}%"></i></p>${'月火水木金土日'[i]}</div>`).join('')}</div>`;
+  if (h !== wkHtml) { wkHtml = h; $('wkbox').innerHTML = h; }
+}
+$('wkbox').onclick = e => { const b = e.target.closest('[data-wk]'); if (b) { wkBack = Math.max(0, Math.min(2, wkBack + +b.dataset.wk)); wkRender(); } };
 showTab('home');
 
 /* ---------- weekly event (Monday to Sunday, a different theme every week) ---------- */
@@ -5419,7 +5527,7 @@ function drawNight(){
 /* ---------- taking study time away (forgot to stop etc.). Adding time is not allowed. ---------- */
 const jHM = sec => { const m = Math.round(sec/60); return (m >= 60 ? Math.floor(m/60) + '時間' : '') + (m % 60 || m < 60 ? m % 60 + '分' : ''); };
 function subPlan(){
-  const h = Math.max(0, +$('ah').value || 0), m = Math.max(0, +$('am').value || 0), have = studyMs()/1000;
+  const h = Math.max(0, +$('ah').value || 0), m = Math.max(0, +$('am').value || 0), have = realMs()/1000;
   const sub = Math.min(have, h*3600 + m*60);
   return {sub, have, after: have - sub};
 }
@@ -5435,7 +5543,8 @@ $('addt').onclick = e => { if (e.target.id === 'addt') $('addt').hidden = true; 
 $('aok').onclick = () => {
   const p = subPlan(); if (p.sub <= 0 || st.ff) return;
   commit();
-  st.acc = Math.max(0, st.acc - p.sub*1000); if (st.run) st.t0 = Date.now();
+  { const x = p.sub*1000, a = Math.min(st.acc, x); st.acc -= a; if (x > a) st.lost = Math.max(0, (st.lost || 0) - (x - a)); }
+  if (st.run) st.t0 = Date.now();
   if (st.allAt && st.acc < dayLen(st)*1000) st.allAt = 0;
   st.resume = null; st.act = Date.now(); acNow();
   save(); $('addt').hidden = true; ui(); try { vsQueue(); } catch (e) {}
@@ -5587,7 +5696,7 @@ function frameBody(){
     $('banb').textContent = all ? 'ALL CLEAR!' : L.sn === 5 ? 'WORLD CLEAR!' : 'STAGE CLEAR!';
     $('bans').textContent = all ? `96ステージ完全制覇！ コイン ${coinsAtIn(L, s)} / ${L.total}` : `コイン ${coinsAtIn(L, s)} / ${L.total} · つぎは ${stageLabel(st, si + 1)} ${THEMES[Math.floor((si + 1)/6)].name}`;
   }
-  if (AK && !fpOn) drawAtkOverlay(AK, hx, Y(hero.y));
+  if (AK && (!fpOn || AK.a.fail && AK.a.done)) drawAtkOverlay(AK, hx, Y(hero.y));
   if (!$('shop').hidden) drawPreview();
   if (!$('sleep').hidden) drawNight();
 }
