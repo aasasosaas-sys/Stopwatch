@@ -350,6 +350,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
     </div>
     </div>
     <div class="tabp" data-tab="mis" hidden>
+      <section class="card2" id="dropbox"></section>
       <section class="card2" id="evbox"></section>
       <section class="card2" id="wrbox"></section>
       <section class="card2"><h3>今日のミッション<small id="misd"></small></h3><div id="misl"></div></section>
@@ -571,12 +572,15 @@ const THEMES = [
 ];
 const FLYERS = ['bird','bat','cloudy','ufo','ghost'];
 const VAR = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-/* ---------- content drops: every 3 days a new course / look unlocks, up to 30 times ----------
+/* ---------- content drops: every 3 days a new course / look unlocks ----------
    DROP_START is a fixed instant shared by everyone: 2026-11-24 00:00 JST. drop 1 opens then,
-   drop 2 three days later, ... capped at 30. */
+   drop 2 three days later, and so on. Entries are written ahead of time and open by themselves.
+   Fields: title, art, tag, details; add: [course numbers] that join the daily draw from that day; retire: [numbers] that leave it;
+   tease: one line shown while people wait for it. How to make a course: tools/COURSES.md */
 const DROP_START = Date.UTC(2026, 10, 23, 15, 0, 0);   // 2026-11-24 00:00 JST
-const DROP_INTERVAL = 3*864e5, DROP_MAX = 30;
-function dropNow(){ const e = Date.now() - DROP_START; return e < 0 ? 0 : Math.min(DROP_MAX, Math.floor(e/DROP_INTERVAL) + 1); }
+const DROP_INTERVAL = 3*864e5, DROP_MAX = 999;
+const dropAt = ms => ms < DROP_START ? 0 : Math.min(DROP_MAX, Math.floor((ms - DROP_START)/DROP_INTERVAL) + 1);
+const dropNow = () => dropAt(Date.now()), dropDate = n => DROP_START + (n - 1)*DROP_INTERVAL;
 /* each drop can add new courses (variant indexes) and later new concepts/looks. Only the first few
    are authored for now; more are added over time. Index of a course = its letter (A=0 … Z=25). */
 const DROPS = {
@@ -586,16 +590,25 @@ const DROPS = {
       details: ['🟣 コースH：トゲ・壁キック・足場わたりが連続する技巧コース', '🎡 ルーレットにHが追加されます', 'あわてず足場を見極めて進もう']},
   3: {title: '新コース「コインラッシュ」', art: '🪙', tag: 'コインざくざくのごきげんコース Iが登場！', vars: [8],
       details: ['🟡 コースI：コインと階段・橋でテンポよく進むボーナス寄りコース', '🎡 ルーレットにIが追加されます', 'まったり走ってコインを稼ごう']},
-  11: {title: '高画質モード＆のりもの', art: '✨🌊🐲', tag: '水も光も影もリアルに！ 乗り物スキンも追加！',
-      details: ['✨ 設定の「高画質モード」に「高・超・極」ができました。「超」からは山も海も街も本物の3Dに！', '🌊 波は物理演算。ジャンプの着地で水しぶきが上がります', '🏂 ショップに「スノボ」「ドラゴン」「サーフボード」「潜水艦」の売り場が登場', '🐲 ドラゴンはスキンごとに吐く火の色も変わります']},
+  11: {title: '高画質モード＆のりもの', art: '✨🌊🐲', tag: '水も光も影もリアルに！ 乗り物スキンも追加！', tease: '見た目が、とんでもないことになります…',
+      details: ['✨ 設定の「画質」に「高・超・極」ができました。「超」からは山も海も街もキャラも本物の3Dに！', '🔋 スマホが重い人には「軽量」も。読み込みも速くなりました', '🌊 波は物理演算。ジャンプの着地で水しぶきが上がります', '🏂 ショップに「スノボ」「ドラゴン」「サーフボード」「潜水艦」の売り場が登場', '🐲 ドラゴンはスキンごとに吐く火の色も変わります']},
   10: {title: '新コース！', art: '🏂🐉🏄🐙', tag: 'スノーボード・ドラゴン・サーフィン・水中が登場！',
       details: ['🏂 コースJ：ジャンプ台で大技、レールすべり、うしろからなだれ！', '🐉 コースK：ドラゴンに乗って空へ。リング、宙返り、雷雲、空中戦', '🏄 コースL：大波、チューブ、サメから逃げろ！', '🐙 コースM：潜水艦で海の中へ。巨大イカ、クラゲ、沈没船、うずしお', '👋 B・C・Iコースは終了しました']},
 };
 /* courses in the daily draw. A: classic, D-F: enemies / parkour / minecart, G-H: jumps / spikes, J-M: snowboard / dragon / surfing / submarine.
    B, C (the same mix as A) and I (coins and stairs) are retired: they can still be built, so a day that already holds one keeps working. */
 const POOL = [0, 3, 4, 5, 6, 7, 9, 10, 11, 12], POOL_V = 2;
+/* the courses in the draw on a given day ("2026-12-27", with or without ":race"). It depends on the date alone, so friends in a room always get the same
+   line-up. A course that has just come out is drawn much more often until the next update. */
+function poolOn(day){
+  const [y, m, d] = String(day).split(':')[0].split('-').map(Number), n = dropAt(Date.UTC(y, m - 1, d, -9) + 1); let p = POOL.slice();
+  for (let k = 1; k <= n; k++) { const q = DROPS[k]; if (!q) continue; if (q.retire) p = p.filter(v => !q.retire.includes(v)); for (const v of q.add || []) if (!p.includes(v)) p.push(v); }
+  for (const v of DROPS[n] && DROPS[n].add || []) p.push(v, v, v);
+  return p;
+}
+const newCourses = () => (DROPS[dropNow()] || {}).add || [];
 const drCode = a => (a || []).map(v => (+v || 0).toString(36)).join('');   // one character per stage in the room entry
-const drAt = (dr, i) => { const v = parseInt((dr || '')[i], 36); return v >= 0 && v <= 12 ? v : 0; };
+const drAt = (dr, i) => { const v = parseInt((dr || '')[i], 36); return v >= 0 && v <= 2 || COURSE_NAME[v] ? v : 0; };
 /* custom course flavours for the new variants (reuse existing gimmicks with a fresh mix) */
 const COURSE_W = {
   6: (w, D) => [['spring', 3.4], ['bigpit', 2.4], ['plats', 2], ['stump', 1.6], ['bridge', 1.4], ['pit', 1.4], ['stairs', 1], ['coins', 1.4], ['height', 1], ['rest', Math.max(.4, 1.6 - 2*D)]],
@@ -4366,8 +4379,8 @@ const champCoins = n => { let s = 0; for (let i = 1; i <= n; i++) s += champWinC
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); };
 function roomCodeLS(){ try { return JSON.parse(localStorage.getItem('quest-fb') || '{}').room || ''; } catch (e) { return ''; } }
 /* friends in the same room get the same stages each day */
-function roomDraw(code, day){ let h = 7; for (const ch of code + '|' + day) h = (h*31 + ch.charCodeAt(0)) | 0; const R = rng(h); return Array.from({length: NST}, () => POOL[Math.floor(R()*POOL.length)]); }
-const drawDay = () => roomCodeLS() ? roomDraw(roomCodeLS(), dayKey()) : Array.from({length: NST}, () => POOL[Math.floor(Math.random()*POOL.length)]);
+function roomDraw(code, day){ let h = 7; for (const ch of code + '|' + day) h = (h*31 + ch.charCodeAt(0)) | 0; const R = rng(h), P = poolOn(day); return Array.from({length: NST}, () => P[Math.floor(R()*P.length)]); }
+const drawDay = () => roomCodeLS() ? roomDraw(roomCodeLS(), dayKey()) : (P => Array.from({length: NST}, () => P[Math.floor(Math.random()*P.length)]))(poolOn(dayKey()));
 const fresh = (base = 0, night = null) => ({d: dayKey(), base, acc: 0, run: false, t0: 0, mult: 1, stopAt: Date.now(), done: 0, doneCoins: 0, allAt: 0, compAt: 0, night, resume: null, ff: null, draw: drawDay(), pool: POOL_V, drawSeen: false, act: 0, runT0: 0});   // act is only stamped by things the player does (start / stop / sleep / time entry), never by an automatic new day
 const vIn = (o, si) => (o.draw && o.draw[si]) || 0;
 const freshBank = () => ({earned: 0, spent: 0, owned: ['color:orange','head:none','face:none','back:none','hand:none','pet:none','trail:none'], eq: {}, last: null, base: 0});
@@ -5177,6 +5190,7 @@ function mergeSave(R){
     champ: Math.max(Lb.champ || 0, Rb.champ || 0), vsAwards: Math.max(Lb.vsAwards || 0, Rb.vsAwards || 0), vsAwardsPaid: Math.max(Lb.vsAwardsPaid || 0, Rb.vsAwardsPaid || 0), refCount: Math.max(Lb.refCount || 0, Rb.refCount || 0),
     owned: [...new Set([...(Lb.owned || []), ...(Rb.owned || [])])],
     ach: [...new Set([...(Lb.ach || []), ...(Rb.ach || [])])],
+    dropGot: {...(Rb.dropGot || {}), ...(Lb.dropGot || {})},
     misLog: (() => { const o = {...(Rb.misLog || {})}; for (const [d, l] of Object.entries(Lb.misLog || {})) o[d] = [...new Set([...(o[d] || []), ...l])]; return o; })(),
     cv: (() => { const o = {...(Rb.cv || {})}; for (const [k, v] of Object.entries(Lb.cv || {})) o[k] = Math.max(o[k] || 0, v); return o; })(),
     foes: Math.max(Lb.foes || 0, Rb.foes || 0), cheers: Math.max(Lb.cheers || 0, Rb.cheers || 0), watched: Math.max(Lb.watched || 0, Rb.watched || 0), fpUsed: Math.max(Lb.fpUsed || 0, Rb.fpUsed || 0),
@@ -5614,6 +5628,7 @@ function achCheck(){
 function bonusCoins(){
   try {
     let n = 0;
+    for (const k in bank.dropGot || {}) n += dropGift(+k);
     for (const [d, list] of Object.entries(bank.misLog || {})) { const ms = missionsFor(d, d === st.d ? st.draw : null, d === st.d ? st.base : 0); for (const i of list) n += ms[i] ? ms[i].reward : MIS_REWARD[1]; if (list.length >= 3) n += MIS_ALL; }
     for (const id of bank.ach || []) { const a = ACH.find(x => x[0] === id); if (a) n += a[5]; }
     n += wrCoinsTotal() + champCoins(typeof allcN === 'function' ? allcN() : (bank.allcN || 0));
@@ -5621,7 +5636,7 @@ function bonusCoins(){
     return n;
   } catch (e) { return 0; }
 }
-function misBadge(){ try { const ms = todayMis(), got = misGot(st.d), n = ms.filter((m, i) => !got.includes(i) && misProgress(m) >= m.need).length + evClaimable(); $('misdot').hidden = !n; $('misdot').textContent = n; } catch (e) {} }
+function misBadge(){ try { const ms = todayMis(), got = misGot(st.d), n = ms.filter((m, i) => !got.includes(i) && misProgress(m) >= m.need).length + evClaimable() + dropClaimable(); $('misdot').hidden = !n; $('misdot').textContent = n; } catch (e) {} }
 setInterval(() => { achCheck(); misBadge(); if (curTab === 'mis') { misRender(); achRender(); } if (curTab === 'vs') rankRender(); if (curTab === 'home') { raceRender(); wkRender(); } }, 3000);
 const _misRender = misRender; misRender = function(){ _misRender(); achRender(); };
 
@@ -5908,7 +5923,34 @@ $('evbox').onclick = e => {
   bank.evLog = {...(bank.evLog || {}), [wk]: [...evGot(wk), i]}; saveBank(); sfx('buy'); ui(); evRender(); misBadge();
   toast(`🎪 イベント報酬 +${num(ev.tiers[i][1])}コイン`, 5000); try { acNow(); } catch (er) {}
 };
-const _misRender2 = misRender; misRender = function(){ _misRender2(); evRender(); };
+const _misRender2 = misRender; misRender = function(){ _misRender2(); evRender(); dropRender(); };
+
+/* ---------- the update card: what is new, a gift, the countdown to the next one, and the history ---------- */
+function dropGift(n){ return (DROPS[n] || {}).add ? 1000 : DROPS[n] ? 300 : 0; }   // a new course pays for clearing it, other updates give a small present
+const dropGot = n => !!(bank.dropGot || {})[n];
+const dropDone = n => { const a = (DROPS[n] || {}).add; return !a || a.some(v => cvN(v) > 0); };
+const dropClaimable = () => { const n = dropNow(); return DROPS[n] && n >= 11 && !dropGot(n) && dropDone(n) ? 1 : 0; };
+let dropAll = false;
+function dropRender(){
+  const n = dropNow(), d = DROPS[n], nx = DROPS[n + 1], left = Math.max(0, dropDate(n + 1) - Date.now()), h = Math.floor(left/3600e3), md = k => { const q = new Date(dropDate(k) + 9*3600e3); return `${q.getUTCMonth() + 1}/${q.getUTCDate()}`; };
+  const when = h >= 24 ? `あと${Math.floor(h/24)}日${h % 24}時間` : h ? `あと${h}時間${Math.floor(left/60000) % 60}分` : `あと${Math.max(1, Math.ceil(left/60000))}分`, past = Object.keys(DROPS).map(Number).filter(k => k <= n && k !== (d ? n : -1)).sort((a, b) => b - a);
+  const cv = d && d.add ? d.add.map(v => `${VAR[v]}コース`).join('・') : '';
+  const html = `<h3>🎁 アップデート<small>3日ごとに更新</small></h3>` + (d ? `<div class="ms"><div class="ic">${d.art ? [...d.art][0] : '🎉'}</div><div class="bd"><b>#${n} ${esc(d.title)}</b><small>${cv ? `${cv}を1回クリアしよう。いまは出やすい！` : esc(d.tag || '')}</small></div>${n < 11 ? `<button class="rw" data-dr="${n}">見る</button>` : dropGot(n) ? '<span class="rw done">✓ 受け取り済み</span>' : dropDone(n) ? `<button class="rw get" data-drg="${n}">+${num(dropGift(n))} 受け取る</button>` : `<span class="rw">🪙${num(dropGift(n))}</span>`}</div>` : '')
+    + `<div class="ms"><div class="ic">⏳</div><div class="bd"><b>つぎの #${n + 1} は ${when}</b><small>${nx ? esc(nx.tease || '準備できています。お楽しみに！') : 'なにが来るかはお楽しみ！'}</small></div><span class="rw">${md(n + 1)}</span></div>`
+    + (dropAll ? past.map(k => `<div class="ms"><div class="ic">📦</div><div class="bd"><b>#${k} ${esc(DROPS[k].title)}</b><small>${md(k)}・${esc(DROPS[k].tag || '')}</small></div><button class="rw" data-dr="${k}">見る</button></div>`).join('') : '') + (past.length ? `<button class="act alt" data-dra="1" style="width:100%;margin-top:8px">${dropAll ? 'とじる' : 'これまでのアップデート'}</button>` : '');
+  if ($('dropbox')._h !== html) { $('dropbox')._h = html; $('dropbox').innerHTML = html; }
+}
+$('dropbox').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.dra) { dropAll = !dropAll; dropRender(); return; }
+  if (b.dataset.dr) { showDrop(+b.dataset.dr); return; }
+  const n = +b.dataset.drg; if (n !== dropNow() || !dropClaimable()) return;
+  bank.dropGot = {...(bank.dropGot || {}), [n]: 1}; saveBank(); sfx('buy'); ui(); dropRender(); misBadge();
+  toast(`🎁 アップデート記念 +${num(dropGift(n))}コイン`, 5000); try { acNow(); } catch (er) {}
+};
+/* an app left open for days would never see the new course: start again when it comes back to the front after an update opened (the clock keeps running through a restart) */
+const bootDrop = dropNow();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && dropNow() !== bootDrop && navigator.onLine && ![...document.querySelectorAll('.sheet')].some(q => !q.hidden)) { save(); location.reload(); } });
 
 /* ---------- push notifications (sent by the server even when the app is closed) ---------- */
 const VAPID_PUB = 'BPQ2j69Me3ki8LUGMtbGEoDL6Do5du1cwXjRZiBaq8_tVhog-X6PKM1-h4kiHezcPlvZdXxzCmdIZXC_GahZQ-8';
@@ -6138,11 +6180,12 @@ function showLottery(){
   $('lotok').disabled = true; $('lotp').textContent = `今日のステージを選んでいます…`;
   $('lot').hidden = false;
   clearInterval(lotTimer);
+  const lotP = poolOn(st.d);
   lotTimer = setInterval(() => {
     const e = (performance.now() - t0)/1000; let done = true;
     cellsL.forEach(el => {
       const k = +el.dataset.k, at = .5 + Math.floor(k/6)*.12 + (k % 6)*.03;
-      if (e < at) { done = false; el.textContent = VAR[POOL[Math.floor(Math.random()*POOL.length)]]; el.className = ''; el.style.background = ''; }
+      if (e < at) { done = false; el.textContent = VAR[lotP[Math.floor(Math.random()*lotP.length)]]; el.className = ''; el.style.background = ''; }
       else if (!el.classList.contains('set')) { const v = vIn(st, k); el.textContent = VAR[v]; el.className = 'set'; el.style.background = colOf(v); if (k % 6 === 5) sfx('coin'); }
     });
     if (done) { clearInterval(lotTimer); $('lotok').disabled = false; $('lotp').textContent = '今日のステージが決まりました！ 72で全クリ、96で完全制覇！'; sfx('clear'); }
@@ -6274,7 +6317,7 @@ function frameBody(){
   // overlays
   const showTitle = !all && s < 2.8 && (st.run || Tt > 0) && !rest && !cleaning;
   $('ttl').classList.toggle('on', showTitle);
-  if (showTitle) { $('ttlw').textContent = 'WORLD ' + stageLabel(st, si); $('ttln').textContent = TH.name + (L.course ? `　─ ${COURSE_NAME[L.v]} ─` : L.cname ? `　─ ${L.cname} ─` : L.hell ? '　─ 壁キック地獄 ─' : L.sn === 0 ? '　─ 新しいワールド ─' : ''); }
+  if (showTitle) { $('ttlw').textContent = 'WORLD ' + stageLabel(st, si); $('ttln').textContent = TH.name + (newCourses().includes(L.v) ? `　─ ✨NEW ${COURSE_NAME[L.v]} ─` : L.course ? `　─ ${COURSE_NAME[L.v]} ─` : L.cname ? `　─ ${L.cname} ─` : L.hell ? '　─ 壁キック地獄 ─' : L.sn === 0 ? '　─ 新しいワールド ─' : ''); }
   $('ban').classList.toggle('on', winT >= 0);
   if (winT >= 0) {
     $('banb').textContent = all ? 'ALL CLEAR!' : L.sn === 5 ? 'WORLD CLEAR!' : 'STAGE CLEAR!';
@@ -6316,6 +6359,17 @@ setInterval(() => {
 }, 5000);
 
 /* ---------- content-drop poster: shown once, the first time a new drop is open ---------- */
+function showDrop(n){
+  const d = DROPS[n];
+  $('dropart').textContent = d.art || '🎉';
+  $('dropttl').textContent = `アップデート #${n}　${d.title}`;
+  $('droptag').textContent = d.tag || '';
+  $('dropdet').innerHTML = (d.details || []).map(x => `<li>${esc(x)}</li>`).join('');
+  $('dropdet').hidden = true;
+  $('dropmore').hidden = !(d.details && d.details.length);
+  $('dropmore').textContent = '詳細をタップ';
+  $('drop').hidden = false;
+}
 function checkDropPoster(){
   try {
     if (navigator.webdriver && !localStorage.getItem('quest-allow-poster')) return;   // keep automated tests clear of the poster
@@ -6325,15 +6379,7 @@ function checkDropPoster(){
     if (!$('drop').hidden) return;   // already up
     // don't cover the lottery / sleep / shop: wait until the player has dealt with them
     if (!$('lot').hidden || !$('sleep').hidden || !$('shop').hidden || st.night) { setTimeout(checkDropPoster, 1500); return; }
-    const d = DROPS[n];
-    $('dropart').textContent = d.art || '🎉';
-    $('dropttl').textContent = `アップデート #${n}　${d.title}`;
-    $('droptag').textContent = d.tag || '';
-    $('dropdet').innerHTML = (d.details || []).map(x => `<li>${esc(x)}</li>`).join('');
-    $('dropdet').hidden = true;
-    $('dropmore').hidden = !(d.details && d.details.length);
-    $('dropmore').textContent = '詳細をタップ';
-    $('drop').hidden = false;
+    showDrop(n);
     try { sfx('world'); } catch (e) {}
     try { localStorage.setItem('quest-drop-seen', String(n)); } catch (e) {}
   } catch (e) {}
