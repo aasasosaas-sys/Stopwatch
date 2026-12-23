@@ -173,6 +173,7 @@ canvas{display:block;width:100%;height:100%}
 .tabs2{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:3px;overflow-x:auto;scrollbar-width:none}
 .tabs2::-webkit-scrollbar{display:none}
 .tabs2 button{flex:1 0 auto;background:none;border-radius:999px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.tabs2 button.lock{opacity:.45}#hdwhy{width:100%;color:var(--sub);font-size:13px;margin-top:6px}
 .tabs2 button.on{background:var(--bg);color:var(--acc);font-weight:600}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
 .items button{background:var(--card);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;border:2px solid transparent;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
@@ -395,7 +396,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
         <div class="setr"><span>友だちの名前<br><small style="color:var(--sub)">ゴーストの名前と「うしろ・前方」の表示</small></span><button class="pill" id="nameb">名前：表示</button></div>
         <div class="setr"><span>効果音</span><button class="pill" id="sndb">音：オン</button></div>
         <div class="setr"><span>BGM</span><button class="pill" id="bgmb">BGM：オン</button></div>
-        <div class="setr" style="flex-wrap:wrap"><span>画質<br><small style="color:var(--sub)">スマホが重い・熱いときは「軽量」。「超」と「極」は3Dエンジンで景色を丸ごと計算します。上げるほど電池を使い、重い端末では自動で軽くします</small></span><div class="tabs2" id="hdb" style="width:100%"><button data-hd="-1">軽量</button><button data-hd="0" class="on">ふつう</button><button data-hd="1">高</button><button data-hd="2">超</button><button data-hd="3">極</button></div></div>
+        <div class="setr" style="flex-wrap:wrap"><span>画質<br><small style="color:var(--sub)">スマホが重い・熱いときは「軽量」。「超」と「極」は3Dエンジンで景色を丸ごと計算します。「神」はレイトレーシング（光を1本ずつ追う計算）つきで、性能のいいPC専用です。上げるほど電池を使い、重い端末では自動で軽くします</small></span><div class="tabs2" id="hdb" style="width:100%"><button data-hd="-1">軽量</button><button data-hd="0" class="on">ふつう</button><button data-hd="1">高</button><button data-hd="2">超</button><button data-hd="3">極</button><button data-hd="4">神</button></div><div id="hdwhy" hidden></div></div>
         <div class="setr"><span>見え方</span><button class="pill" id="fpv2">横から見る</button></div>
         <div class="setr"><span>全画面で見る<br><small style="color:var(--sub)">スマホを横にすると自動で全画面</small></span><button class="pill" id="thv2">全画面にする</button></div>
       </section>
@@ -1663,7 +1664,7 @@ function safeS(L, s){
 let SC = 1, VW = 320, dpr = 1, now = 0, L = null, lowRes = 1;
 function resize(){
   const r = cv.getBoundingClientRect(); dpr = Math.min(liteOn ? 1.25 : 2, devicePixelRatio || 1)*(hdOn ? 1 : lowRes);
-  let dp = dpr; if (hdLive()) { dp = Math.min(3, Math.max(1.5, devicePixelRatio || 1))*HD.q; const mp = r.width*r.height*dp*dp, cap = HD.el > 2 ? 3.4e6 : 2.3e6; if (mp > cap) dp *= Math.sqrt(cap/mp); }   // high-quality mode: sharper, within what the GPU can fill
+  let dp = dpr; if (hdLive()) { dp = Math.min(3, Math.max(HD.el > 3 ? 1.8 : 1.5, devicePixelRatio || 1))*HD.q; const mp = r.width*r.height*dp*dp, cap = HD.el > 3 ? 4.6e6 : HD.el > 2 ? 3.4e6 : 2.3e6; if (mp > cap) dp *= Math.sqrt(cap/mp); }   // high-quality mode: sharper, within what the GPU can fill
   cv.width = Math.max(1, Math.round(r.width*dp)); cv.height = Math.max(1, Math.round(r.height*dp));
   SC = cv.height / VH; VW = cv.width / SC;
 }
@@ -1713,10 +1714,10 @@ function heart(x, y, r, fill){
 
 /* ---------- picture quality ----------
    -1 light (30 frames a second, fewer pixels, no glow), 0 normal, 1-3 high quality. The high-quality code lives in hd.js. */
-let hdOn = false, hdLv = 1, liteOn = false; try { const q = +localStorage.getItem('quest-hd') || 0; liteOn = q < 0; hdOn = q > 0; hdLv = Math.max(1, Math.min(3, q)); } catch (e) {}
-const HD_VER = '5aa5d4ef';
-const HD_LV = ['オフ', '高', '超', '極'];
-const HD = {el: 1, w3: false, use: false, lay: 0, flat: true, q: 1, fix: 0, S: {}, parts: [], ema: 0, slow: 0, last: 0, ps: null, pL: null, uUsed: 0};
+let hdOn = false, hdLv = 1, liteOn = false; try { const q = +localStorage.getItem('quest-hd') || 0; liteOn = q < 0; hdOn = q > 0; hdLv = Math.max(1, Math.min(4, q)); } catch (e) {}
+const HD_VER = 'de0a2d68';
+const HD_LV = ['オフ', '高', '超', '極', '神'];
+const HD = {crs: false, el: 1, w3: false, use: false, lay: 0, flat: true, q: 1, fix: 0, S: {}, parts: [], ema: 0, slow: 0, last: 0, ps: null, pL: null, uUsed: 0};
 const G3 = {ok: false, on: false, mesh: [], n: [0, 0, 0], buf: [], pn: 0, pb: null, d: 200, F: 200, vp: [0, 104], cutAll: false, ry: 0, rc: 1, rs: 0, px: 0, a: 1, b: 0, c: 0, e: 1, tx: 0, ty: 0, sc: 1, cols: new Map(), cut: false, em: 0, ro: .45, kw: 0};
 let hdCode = null, hdWait = null, hdTry = 0;
 let g3Stick, g3Coin, g3Block, g3Foe, g3Tree, g3Deco, g3Obst, g3Plat, g3Mover, g3Wall, g3Spike, g3Spring, g3Track, g3Post, g3Ride, g3Dragon, g3Board, g3Sub, hdPhysics, hdParticles, hdGrass, hdPresent, g3Get, hdStart, hdInit, hdSize, e3Init, g3FP;
@@ -1725,21 +1726,38 @@ function hdUseCode(src){ ({g3Stick, g3Coin, g3Block, g3Foe, g3Tree, g3Deco, g3Ob
 const hdLoad = () => hdWait = hdWait || fetch('hd.js?v=' + HD_VER).then(r => { if (!r.ok) throw new Error('hd.js ' + r.status); return r.text(); }).then(hdUseCode).catch(e => { hdWait = null; throw e; });
 const g3 = cut => G3.on && HD.lay ? g3Get(cut) : null;
 function hdFail(why){ HD.ok = false; HD.use = false; HD.gl = null; try { localStorage.setItem('quest-hd-err', String(why)); } catch (e) {} if (HD.cv) HD.cv.style.display = 'none'; if (HD.ucv) HD.ucv.style.display = 'none'; resize(); }
+/* 「神」 (level 4) needs a strong machine: first the parts list, then a real test run of a few frames */
+let hdGpu = null, hdAsk = 0;
+function hdSpec(){ // '' = may run it, otherwise the reason why not
+  let sv = ''; try { sv = localStorage.getItem('quest-hd-spec') || ''; } catch (e) {} if (sv === 'force') return '';
+  if (!hdGpu) try { const gl = HD.gl || document.createElement('canvas').getContext('webgl2'); if (!gl) hdGpu = {no: 1}; else { const x = gl.getExtension('WEBGL_debug_renderer_info'); hdGpu = {n: String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), t: gl.getParameter(gl.MAX_TEXTURE_SIZE), s: gl.getParameter(gl.MAX_SAMPLES), f: !!gl.getExtension('EXT_color_buffer_float')}; if (gl !== HD.gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } } } catch (e) { hdGpu = {no: 1}; }
+  const G = hdGpu; if (G.no) return 'WebGL2に対応していません'; if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(G.n)) return 'GPU（グラフィック用の部品）が使われていません';
+  if (/(HD|UHD) Graphics|Mali-[4T]|Adreno \(TM\) [3-6]\d\d|PowerVR|GeForce (GT |GTX [4-9]\d\dM?\b|MX)/i.test(G.n)) return 'GPUの性能が足りません';
+  if (G.t < 8192 || G.s < 4 || !G.f) return 'GPUの機能が足りません'; if ((navigator.deviceMemory || 8) < 4) return 'メモリが足りません'; if ((navigator.hardwareConcurrency || 8) < 4) return 'CPUの性能が足りません';
+  const m = sv.split('|'); if (m[0] === 'ng' && m[2] === G.n) return `動作テストで1コマ${m[1]}ミリ秒かかりました（合格は25以下）`; return '';
+}
+const hdPassed = () => { try { const m = (localStorage.getItem('quest-hd-spec') || '').split('|'); return m[0] === 'force' || m[0] === 'ok' && hdGpu && m[2] === hdGpu.n; } catch (e) { return false; } };
+function hdLock(){ const b = document.querySelector('#hdb [data-hd="4"]'), w = hdSpec(); b.classList.toggle('lock', !!w); b.textContent = w ? '🔒神' : '神'; b.setAttribute('aria-disabled', String(!!w)); $('hdwhy').hidden = !w; $('hdwhy').textContent = w ? '「神」はこの端末では使えません：' + w : ''; }
+HD.onTrial = ms => { // the measured time decides
+  const ok = ms <= 25; try { localStorage.setItem('quest-hd-spec', `${ok ? 'ok' : 'ng'}|${Math.round(ms)}|${hdGpu ? hdGpu.n : ''}`); } catch (e) {}
+  if (ok) toast('動作テスト合格！「神」：レイトレーシングで動いています', 5000); else { hdSet(3, 1); toast(`動作テスト：1コマ${Math.round(ms)}ミリ秒。「神」には性能が足りないので「極」にしました`, 6000); } hdLock();
+};
 function hdSet(lv, quiet){
-  lv = +lv; const on = lv > 0; hdOn = on; liteOn = lv < 0; lowRes = 1; if (on) hdLv = lv; HD.el = hdLv; try { localStorage.setItem('quest-hd', String(lv)); } catch (e) {}
+  lv = +lv; HD.trial = null;
+  if (lv > 3) { const w = hdSpec(), t = Date.now(); if (w && !(w.startsWith('動作テスト') && !quiet && t - hdAsk < 6000)) { hdAsk = t; hdLock(); if (!quiet) { toast(`「神」は使えません：${w}${w.startsWith('動作テスト') ? '。もう一度押すと測り直します' : ''}`, 5500); return; } lv = 3; } else if (!hdPassed()) { HD.trial = []; if (!quiet) toast('「神」が動くかテストしています…', 4000); } } const on = lv > 0; hdOn = on; liteOn = lv < 0; lowRes = 1; if (on) hdLv = lv; HD.el = hdLv; try { localStorage.setItem('quest-hd', String(lv)); } catch (e) {}
   document.body.classList.toggle('lite', liteOn);
   if (on && !hdCode) { // first use: fetch the code, keep the normal picture until it is here
     if (!quiet) toast('高画質データを読み込んでいます…');
     hdLoad().then(() => { hdTry = 0; if (hdOn) hdSet(hdLv, quiet); }).catch(e => { if (!quiet) toast('高画質データを読み込めませんでした。電波のいい所でもう一度試します', 5000); if (hdTry++ < 5) setTimeout(() => { if (hdOn && !hdCode) hdSet(hdLv, 1); }, 15000*hdTry); });
-  } else if (on) { HD.q = 1; HD.slow = 0; HD.ema = 0; try { HD.ok = hdInit(); if (!HD.ok) HD.gl = null; else if (HD.el > 1) try { if (HD.fmt[0] !== HD.gl.RGBA16F) throw new Error('no half float'); e3Init(); } catch (e) { HD.el = hdLv = 1; try { localStorage.setItem('quest-hd', '1'); localStorage.setItem('quest-hd-err', 'e3 ' + (e && e.message || e)); } catch (x) {} if (!quiet) toast('この端末では「超」「極」を使えないので「高」にしました', 5000); } } catch (e) { hdFail(e && e.message || e); } if (!HD.ok && !quiet) toast('この端末では高画質モードを使えませんでした', 5000); }
+  } else if (on) { HD.q = 1; HD.slow = 0; HD.ema = 0; try { HD.ok = hdInit(); if (!HD.ok) HD.gl = null; else if (HD.el > 1) try { if (HD.fmt[0] !== HD.gl.RGBA16F) throw new Error('no half float'); e3Init(); } catch (e) { HD.el = hdLv = 1; try { localStorage.setItem('quest-hd', '1'); localStorage.setItem('quest-hd-err', 'e3 ' + (e && e.message || e)); } catch (x) {} if (!quiet) toast('この端末では「超」から上を使えないので「高」にしました', 5000); } } catch (e) { hdFail(e && e.message || e); } if (!HD.ok && !quiet) toast('この端末では高画質モードを使えませんでした', 5000); }
   const vis = on && HD.ok; for (const n of [HD.cv, HD.ucv]) if (n) n.style.display = vis ? 'block' : 'none';
   HD.w = 0; for (const b of document.querySelectorAll('#hdb button')) b.classList.toggle('on', +b.dataset.hd === (on && (HD.ok || !hdCode) ? hdLv : liteOn ? -1 : 0)); resize(); lastDraw = 0;
-  if (!quiet && (!on || vis && HD.el === lv)) toast(on ? ['', '「高」：光・影・水を計算します', '「超」：背景が本物の3Dになります', '「極」：全部入りの最高画質。重い端末では自動で軽くします'][hdLv] : liteOn ? '「軽量」：電池とデータにやさしい、いちばん軽い表示です' : 'ふつうの画質にしました');
+  if (!quiet && !HD.trial && (!on || vis && HD.el === lv)) toast(on ? ['', '「高」：光・影・水を計算します', '「超」：背景が本物の3Dになります', '「極」：全部入りの高画質。重い端末では自動で軽くします', '「神」：レイトレーシング。いちばんきれいな画質です'][hdLv] : liteOn ? '「軽量」：電池とデータにやさしい、いちばん軽い表示です' : 'ふつうの画質にしました');
 }
 const hdLive = () => hdOn && HD.ok && !!HD.gl;
 const hdTo = k => { if (HD.lay) c = HD[k]; };
 function hdEnd(){ if (HD.lay) { c = mainCtx; HD.lay = 0; } }
-function hdLayers(TH, cam, s){ HD.w3 = false; HD.flat = !HD.use; if (HD.use) hdStart(TH, cam, s); }
+function hdLayers(TH, cam, s){ HD.w3 = HD.crs = false; HD.flat = !HD.use; if (HD.use) hdStart(TH, cam, s); }
 
 function drawSky(TH, p){
   if (HD.lay && c === mainCtx) { // the shader paints the sky; only the moon's craters and the Earth are drawn here
@@ -3030,7 +3048,7 @@ function shakeAt(s){
    in perspective, the camera rises and falls with the hero's jumps. */
 let fpOn = false; try { fpOn = localStorage.getItem('quest-fp') === '1'; } catch (e) {}
 const FP_F = 130, FP_HALF = 46, FP_FAR = 760;
-let fpPitch = 0, fpPT = 0;   // camera pitch on the coaster (smoothed)
+let fpPitch = 0, fpPT = 0, fpGY = 32;   // camera pitch on the coaster (smoothed)
 function drawFP(TH, s, look){
   const h = heroAtIn(L, s), o = airPose(L, s), hx = h.cx != null ? h.cx : h.x;
   // view bobbing like a first-person game: a small up-down and side sway in step with the feet
@@ -3042,6 +3060,7 @@ function drawFP(TH, s, look){
   // coaster camera: it tips down over a drop and up on a climb. Smoothed, so it glides and never twitches.
   let pitchT = 0; { const gj = h.g.j; if (L.cart && (gj === 7 || gj === 1)) pitchT = Math.max(-1, Math.min(1, (o.tilt || 0)*1.1))*26; }
   { const dtp = Math.min(.1, Math.max(0, (now - fpPT)/1000)); fpPT = now; fpPitch += (pitchT - fpPitch)*(1 - Math.exp(-dtp*6)); }
+  { const gc = L.cart ? railAt(hx) : (L.G[Math.floor(hx/T)] || 0)*T; if (gc) fpGY = gc; }   // height of the ground below: textures are laid out from it, so they stay put while you jump
   const HZ = 92 + fpPitch;
   const spd = L.cart ? Math.abs(heroAtIn(L, s + .06).x - h.x)/.06 : 0;   // how fast we are going (px/s)
   const P = (z, wy) => { const k = FP_F/Math.max(2, z); return {k, y: HZ + (eye - wy)*k}; };
@@ -3054,7 +3073,7 @@ function drawFP(TH, s, look){
   else if (o.flip) spin = -o.flip;                    // flips turn the view all the way round
   else if (o.rot) spin = o.rot*.35;
   if (spin) { c.translate(CX, VH*.55); c.rotate(spin); c.scale(1.25, 1.25); c.translate(-CX, -VH*.55); }   // a little zoom so no corners show while turning
-  if (HD.lay) { HD.S.fp = {hz: HZ, spin, ox: bob.x*.6, eye}; const m = c.getTransform(); G3.vp = [(m.a*CX + m.c*HZ + m.e)/SC, (m.b*CX + m.d*HZ + m.f)/SC]; }
+  if (HD.lay) { HD.S.fp = {hz: HZ, spin, ox: bob.x*.6, eye, hx, gz: Math.max(12, eye - fpGY)}; const m = c.getTransform(); G3.vp = [(m.a*CX + m.c*HZ + m.e)/SC, (m.b*CX + m.d*HZ + m.f)/SC]; }
   // sky and the far landscape, slowly sliding
   drawSky(TH, s/STAGE);
   c.save(); c.translate(0, HZ - 112); drawFar(TH, hx*.15); c.restore();
@@ -3098,7 +3117,7 @@ function drawFP(TH, s, look){
     else if ((p.k === 'jelly' || p.k === 'mine' || p.k === 'tent') && p.x > hx && p.x < hx + FP_FAR) add(p.x, (k, sx) => { c.save(); c.translate(sx + (p.i % 2 ? 1 : -1)*(p.k === 'tent' ? 34 : 30)*k, p.k === 'tent' ? VH + 6 : HZ + (eye - p.y)*k); c.scale(k, k); if (p.k === 'jelly') jellyfish(0, 0, 1.3, [320, 190, 50][p.i % 3]); else if (p.k === 'tent') tentacle(0, 0, 70, p.i); else { c.fillStyle = '#4a4f62'; for (let i = 0; i < 8; i++) c.fillRect(Math.cos(i*.785)*8 - 1, Math.sin(i*.785)*8 - 1, 2.4, 2.4); circ(0, 0, 7.4); c.fillStyle = '#ff4040'; circ(0, -1, 2); } c.restore(); });
     else if (p.k === 'bolt' && p.x > hx && p.x < hx + FP_FAR) add(p.x, (k, sx) => { c.save(); c.translate(sx + (p.i % 2 ? 1 : -1)*50*k, HZ + (eye - p.y + 24)*k); c.scale(k, k); bigCloud(0, 0, 50, '#5f5a80', '#3b3758'); c.restore(); });
   if (L.rk) for (const p of L.props) if (!p.chase && PR[p.k] && p.x > hx && p.x < hx + FP_FAR) { const sd = kSide[p.k] == null ? 40 : kSide[p.k]; add(p.x, (k, sx) => { c.save(); c.translate(sx + (p.i % 2 ? 1 : -1)*sd*k, HZ + (eye - p.y)*k); c.scale(k, k); PR[p.k](kit(), p, kEnv(p, s, {fp: 1, near: hx - p.x})); c.restore(); }); }
-  if (L.rk && L.rk.back) L.rk.back(kit(), hx, {t: now, s, TH, fp: 1, each: (sp, par, fn) => { const st = Math.max(70, sp*1.35); for (let i = Math.ceil((hx + 30)/st); i*st < hx + (liteOn ? 420 : FP_FAR); i++) add(i*st, (k, sx) => { c.save(); c.translate(sx + (i % 2 ? 1 : -1)*(120 + hash(i*3.1 + sp)*70)*k, HZ + eye*k); c.scale(k, k); c.translate(0, -186); kit(); fn(0, i, hash(i*7.3 + sp)); c.restore(); }); }});
+  if (L.rk && L.rk.back) L.rk.back(kit(), hx, {t: now, s, TH, fp: 1, each: (sp, par, fn) => { const st = Math.max(70, sp*1.35); for (let i = Math.ceil((hx + 30)/st); i*st < hx + (liteOn ? 420 : FP_FAR); i++) add(i*st, (k, sx) => { c.save(); const rl = HD.crs ? railAt(i*st) : null; c.translate(sx + (i % 2 ? 1 : -1)*(rl != null ? 74 + hash(i*3.1 + sp)*24 : 120 + hash(i*3.1 + sp)*70)*k, HZ + (eye - (rl || 0))*k); c.scale(k, k); c.translate(0, rl != null ? -191 : -186); kit(); fn(0, i, hash(i*7.3 + sp)); c.restore(); }); }});
   for (const r of L.rails) {
     if (r.k !== 'loop' || r.x0 < hx - r.W || r.x0 > hx + FP_FAR) continue;
     add(r.x0 + r.W/2, (k, sx) => { // the loop seen from the front: a ring of track standing up ahead
@@ -3168,7 +3187,7 @@ function drawFP(TH, s, look){
     c.fillStyle = '#fff'; c.font = `bold ${9*k}px sans-serif`; c.textAlign = 'center'; c.fillText('GOAL', sx, y - 48*k); c.textAlign = 'left'; });
   sprites.sort((a, b) => b.z - a.z);
   let si2 = 0;
-  const flush = zMin => { while (si2 < sprites.length && sprites[si2].z >= zMin) { const sp = sprites[si2++]; if (sp.z > 16) { const k = Math.min(4, FP_F/sp.z); G3.d = FP_F/k; sp.fn(k, CX); } } };   // skip things right under your nose
+  const flush = zMin => { while (si2 < sprites.length && sprites[si2].z >= zMin) { const sp = sprites[si2++]; if (sp.z > 16) { const k = Math.min(HD.crs ? 8 : 4, FP_F/sp.z); G3.d = FP_F/k; sp.fn(k, CX); } } };   // skip things right under your nose
   // ground, far to near
   for (let i = i1; i >= i0; i--) {
     const z0 = i*T - hx, z1 = z0 + T;
@@ -3186,12 +3205,14 @@ function drawFP(TH, s, look){
       continue;
     }
     else if (!gh) { // a pit in the path
+      if (HD.crs) continue;   // the 3D land has the hole itself
       const lv = (G[i - 1] || G[i + 1] || 2)*T, pa = P(Math.max(z0, 2), lv), pb = P(z1, lv);
-      c.fillStyle = pitCol; c.beginPath(); c.moveTo(CX - FP_HALF*pa.k, pa.y); c.lineTo(CX + FP_HALF*pa.k, pa.y); c.lineTo(CX + FP_HALF*pb.k, pb.y); c.lineTo(CX - FP_HALF*pb.k, pb.y); c.closePath(); c.fill();
+      c.fillStyle = pitCol; c.beginPath(); const w9 = FP_HALF + 36; c.moveTo(CX - w9*pa.k, pa.y); c.lineTo(CX + w9*pa.k, pa.y); c.lineTo(CX + w9*pb.k, pb.y); c.lineTo(CX - w9*pb.k, pb.y); c.closePath(); c.fill();
       continue;
     } else wy = gh*T;
     const a = P(Math.max(z0, 2), wy), b = P(z1, wy);
     const wa = FP_HALF*a.k, wb = FP_HALF*b.k;
+    if (L.skin && HD.crs) continue;
     if (L.skin) { // snow or water: one smooth strip, with a few marks fixed in the world so the speed can be felt
       const yn = railAt(hx + Math.max(z0, 2)), yf = railAt(hx + z1), na = P(Math.max(z0 - .9, 2), yn == null ? wy : yn), nb = P(z1, yf == null ? wy : yf), W = liquid(TH), sn = L.skin !== 'wave';
       const q = (m, o, col) => { const xa = FP_HALF*m*na.k, xb = FP_HALF*m*nb.k; c.fillStyle = col; c.beginPath(); c.moveTo(CX - xa, na.y + o*na.k); c.lineTo(CX + xa, na.y + o*na.k); c.lineTo(CX + xb, nb.y + o*nb.k); c.lineTo(CX - xb, nb.y + o*nb.k); c.fill(); };
@@ -3229,13 +3250,18 @@ function drawFP(TH, s, look){
       }
       continue;
     }
+    { const V9 = FP_HALF + 36, va = V9*a.k, vb = V9*b.k, n9 = G[i - 1] || 0; // a wide verge on both sides, for the trees and flowers to stand on
+      if (!HD.crs) { c.fillStyle = L.ICE[i] ? '#a9d4ea' : mix(S.top, S.dirt, .28); c.beginPath(); c.moveTo(CX - va, a.y); c.lineTo(CX + va, a.y); c.lineTo(CX + vb, b.y); c.lineTo(CX - vb, b.y); c.closePath(); c.fill(); if (n9 < gh && z0 > 2) { const fy = n9 ? P(z0, n9*T).y : VH + 20; c.fillStyle = mix(S.dirt, '#000000', .14); c.fillRect(CX - va, a.y, va*2, fy - a.y); c.fillStyle = S.lip; c.fillRect(CX - va, a.y, va*2, 2.4*a.k); }
+      } }
     // front face where the nearer column is lower
     const near = G[i - 1] || 0;
+    if (!HD.crs) {
     if (near < gh && z0 > 2) { const f = P(z0, near*T), fy = near ? f.y : VH + 20; c.fillStyle = S.dirt; c.fillRect(CX - wa, a.y, wa*2, fy - a.y); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(CX - wa, a.y + 3*a.k, wa*2, 1.2*a.k); }
-    c.fillStyle = i % 2 ? S.top : mix(S.top, S.hi, .45);
+    c.fillStyle = i % 2 ? S.top : mix(S.top, S.hi, HD.lay ? .16 : .45);
     if (L.ICE[i]) c.fillStyle = i % 2 ? '#bfe9ff' : '#e6f7ff';
     c.beginPath(); c.moveTo(CX - wa, a.y); c.lineTo(CX + wa, a.y); c.lineTo(CX + wb, b.y); c.lineTo(CX - wb, b.y); c.closePath(); c.fill();
     c.fillStyle = S.lip; c.fillRect(CX - wa - 1.5*a.k, a.y, 1.5*a.k, Math.max(1, (VH - a.y)*.04)); c.fillRect(CX + wa, a.y, 1.5*a.k, Math.max(1, (VH - a.y)*.04));
+    }
     if (L.spikes.some(sp => i >= sp.col && i < sp.col + sp.n)) { G3.d = FP_F/a.k; c.save(); c.translate(CX, a.y); c.scale(a.k, a.k); const g = z0 > 8 && g3(); if (g) for (let q = -4; q < 4; q++) g.cyl(q*9 + 4.5, -5, 3, 3.9, 5.4, .03, '#cdd4e2', 1, {ro: .22, b: .1}); c.restore(); if (g) continue; c.fillStyle = '#c9ced8'; for (let q = -2; q <= 2; q++) { const xx = CX + q*wa*.4; c.beginPath(); c.moveTo(xx - wa*.15, a.y); c.lineTo(xx, a.y - 10*a.k); c.lineTo(xx + wa*.15, a.y); c.fill(); } }
   }
   flush(-1e9);
