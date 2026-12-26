@@ -29,7 +29,7 @@ html,body{margin:0;background:var(--bg);color:var(--fg);
 body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 button,select{font:inherit;color:inherit;cursor:pointer;border:0}
 .wrap{max-width:900px;margin:0 auto;padding:12px 16px 24px}
-.stage{position:relative;width:100%;aspect-ratio:16/9;max-height:62vh;border-radius:18px;overflow:hidden;background:#8fd3ff}
+.stage{position:relative;width:100%;aspect-ratio:16/9;max-height:62vh;border-radius:18px;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
 .fpv{position:absolute;right:8px;bottom:8px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(20,16,40,.55);color:#fff}
 .fpv.on{background:#ff7a3d}
@@ -1784,10 +1784,14 @@ function drawSky(TH, p){
   }
   if (TH.sun === 'earth') {
     const ex = VW*.76, ey = 44;
-    c.fillStyle = 'rgba(120,180,255,.2)'; circ(ex, ey, 26);
-    c.fillStyle = '#3a7bd5'; circ(ex, ey, 20);
-    c.fillStyle = '#4caf50'; c.beginPath(); c.ellipse(ex - 6, ey - 4, 7, 5, .5, 0, 7); c.ellipse(ex + 7, ey + 6, 5, 7, -.3, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(ex + 2, ey - 12, 8, 2, 0, 0, 7); c.fill();
+    if (liteOn) { c.fillStyle = 'rgba(120,180,255,.2)'; circ(ex, ey, 26); }
+    else { const g = c.createRadialGradient(ex, ey, 18, ex, ey, 31); g.addColorStop(0, 'rgba(120,190,255,.55)'); g.addColorStop(1, 'rgba(120,190,255,0)'); c.fillStyle = g; circ(ex, ey, 31); }
+    c.save(); c.beginPath(); c.arc(ex, ey, 20, 0, 7); c.clip(); c.fillStyle = '#2f74d0'; c.fillRect(ex - 21, ey - 21, 42, 42); const r = (now*.0007) % 60;   // it turns slowly
+    for (const o of [-60, 0]) { const X = ex + r + o; c.fillStyle = '#4fae58'; c.beginPath(); for (const [x, y, a, b, t] of [[-8, -7, 9, 5, .5], [-3, 2, 4, 6, .2], [-1, 9, 3, 5, -.2], [18, -6, 7, 6, -.3], [22, 5, 5, 8, .3], [36, -9, 9, 5, 0], [39, 7, 5, 3, .4]]) { c.moveTo(X + x + a, ey + y); c.ellipse(X + x, ey + y, a, b, t, 0, 7); } c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); for (const [x, y, a] of [[-12, -2, 7], [4, -12, 8], [12, 6, 8], [27, -1, 7], [34, 11, 9], [44, -6, 7]]) { c.moveTo(X + x + a, ey + y); c.ellipse(X + x, ey + y, a, 1.5, -.12, 0, 7); } c.fill(); }
+    c.fillStyle = '#eef6ff'; c.beginPath(); c.ellipse(ex, ey - 20, 10, 3.4, 0, 0, 7); c.ellipse(ex, ey + 20.6, 9, 3, 0, 0, 7); c.fill();
+    if (!liteOn) { const g = c.createRadialGradient(ex - 8, ey - 8, 4, ex - 3, ey - 3, 25); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(.5, 'rgba(4,8,40,0)'); g.addColorStop(1, 'rgba(4,8,40,.78)'); c.fillStyle = g; c.fillRect(ex - 21, ey - 21, 42, 42); }
+    c.restore();
   }
 }
 const farY = (wx, a = 1) => 112 - (Math.sin(wx*.011)*20 + Math.sin(wx*.027+1.3)*11 + Math.sin(wx*.061+2)*4)*a;
@@ -3331,7 +3335,7 @@ function drawFPHands(o, look, bob){
   const rest = (dx, dy) => { el = [VW*.88 + dx*.4, VH - 8 + dy*.4]; hd = [VW*.76 + dx, VH - 26 + dy]; };
   const g0 = o.cart || o.board && o.board !== 'sea' ? g3(1) : null; if (g0 && !RK[o.board]) { if (o.board === 'sky') breathCol = (DRAGONS[look.sky] || DRAGONS.none)[6]; g3FP(g0, o.board || 'cart', look, now); }
   if (o.board) { // the nose of the board, or the dragon's head and neck
-    if (RK[o.board]) { c.save(); c.translate(VW/2, VH + 2); RK[o.board].nose(kit(), now); c.restore(); }
+    if (RK[o.board]) { c.save(); c.translate(VW/2, VH + 2); const sk = rkSkin(o.board, look); (sk && sk.nose || RK[o.board].nose)(rkKit(sk), now); if (sk && sk.nadd) sk.nadd(kit(), now); c.restore(); }
     else if (o.board === 'sea') { // looking out through the round window
       c.fillStyle = (SUBS[look.sub] || SUBS.none)[look.sub === 'none' || !look.sub ? 1 : 0]; c.beginPath(); c.rect(-10, -10, VW + 20, VH + 20); c.ellipse(VW/2, VH*.47, VW*.56, VH*.54, 0, 0, Math.PI*2, true); c.fill('evenodd'); c.strokeStyle = OL; c.lineWidth = 2; c.beginPath(); c.ellipse(VW/2, VH*.47, VW*.56, VH*.54, 0, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 3; c.beginPath(); c.ellipse(VW/2, VH*.47, VW*.5, VH*.48, 0, Math.PI*1.1, Math.PI*1.35); c.stroke(); }
     else if (g0) {}
@@ -3660,7 +3664,6 @@ function drawRyokan(vw, ts, look, TH){
    takes about COMPLETE_HOURS of study at the average coin rate. */
 /* items added after the first shop (winter 2026): shown first with a NEW mark */
 const NEW_ITEMS = new Set(['color:frost', 'color:holo', 'head:earmuff', 'head:mochi', 'face:rudolph', 'back:icewings', 'hand:candycane', 'hand:sparkler', 'pet:snowman', 'pet:penguin', 'trail:crystals', 'trail:fireworks', 'ride:sleigh']);
-const NEW2 = new Set();   // the latest batch: these carry the NEW mark (and stay out of the price scale too)
 const COMPLETE_HOURS = 300, COINS_PER_HOUR = 3200;
 const TIERW = [0, 1, 2.5, 5, 9, 15, 25, 40, 60, 90, 140];
 const SHOP = {
@@ -3705,6 +3708,32 @@ const SHOP = {
     ['none','ふつうのボード',0], ['tropic','トロピカル',3], ['melon','スイカ',4], ['shark','サメ',5], ['flame','ほのお',6], ['gold','黄金のボード',7], ['rainbow','にじのボード',9]]},
   sub: {name: '潜水艦', items: [
     ['none','きいろの潜水艦',0], ['red','あかい潜水艦',3], ['duck','アヒル号',4], ['whale','クジラ号',5], ['shark','サメ号',6], ['ufo','うちゅう船',8], ['gold','黄金の潜水艦',9]]},
+  rocket: {name: 'ロケット', course: 13, items: [
+    ['none','赤いロケット',0], ['pencil','えんぴつロケット',4], ['shark','サメロケット',5], ['ufo','UFO',7], ['gold','黄金のロケット',8], ['galaxy','銀河ロケット',9]]},
+  train: {name: '汽車', course: 14, items: [
+    ['none','黒い汽車',0], ['sakura','さくら号',4], ['ghost','ゆうれい列車',6], ['bullet','新幹線',7], ['gold','黄金の汽車',8]]},
+  kite: {name: '大だこ', course: 15, items: [
+    ['none','日の丸だこ',0], ['sakura','さくらだこ',4], ['yakko','やっこだこ',5], ['dragon','りゅうの大だこ',7], ['gold','黄金の大だこ',8]]},
+  dino: {name: '恐竜', course: 16, items: [
+    ['none','みどりの恐竜',0], ['fire','ほのおの恐竜',4], ['tri','トリケラトプス',6], ['bone','ホネの恐竜',7], ['gold','黄金の恐竜',9]]},
+  race: {name: 'レースカー', course: 17, items: [
+    ['none','赤いマシン',0], ['blue','いなずまマシン',4], ['police','パトカーマシン',5], ['gold','黄金のマシン',8], ['neon','ネオンマシン',9]]},
+  carpet: {name: 'じゅうたん', course: 18, items: [
+    ['none','むらさきのじゅうたん',0], ['night','夜空のじゅうたん',4], ['tiger','トラのじゅうたん',6], ['gold','黄金のじゅうたん',8], ['rainbow','にじのじゅうたん',9]]},
+  raft: {name: 'ボート', course: 19, items: [
+    ['none','オレンジのボート',0], ['banana','バナナボート',4], ['duck','アヒルボート',5], ['croc','ワニボート',6], ['gold','黄金のボート',8]]},
+  broom: {name: 'ほうき', course: 20, items: [
+    ['none','魔女のほうき',0], ['sakura','さくらのほうき',4], ['vac','そうじ機',5], ['dark','やみのほうき',7], ['gold','黄金のほうき',8]]},
+  mech: {name: 'ロボ', course: 21, items: [
+    ['none','青い1号機',0], ['red','赤い2号機',4], ['panda','パンダロボ',5], ['dark','黒騎士ロボ',7], ['gold','黄金ロボ',9]]},
+  bug: {name: '虫', course: 22, items: [
+    ['none','てんとう虫',0], ['yellow','きいろてんとう',3], ['bee','ミツバチ',5], ['beetle','カブトムシ',6], ['jewel','にじ色タマムシ',9]]},
+  moto: {name: 'バイク', course: 23, items: [
+    ['none','青いバイク',0], ['flame','ほのおのバイク',4], ['police','白バイ',5], ['gold','黄金のバイク',8], ['cyber','サイバーバイク',9]]},
+  candy: {name: 'お菓子カー', course: 24, items: [
+    ['none','いちごカー',0], ['choco','チョコカー',4], ['matcha','まっ茶カー',4], ['soda','ソーダカー',5], ['rainbow','にじ色カー',9]]},
+  time: {name: 'タイムマシン', course: 25, items: [
+    ['none','むらさき1号',0], ['steam','じょうきマシン',5], ['ice','氷のタイムマシン',6], ['dark','暗黒マシン',7], ['gold','黄金のタイムマシン',9]]},
   champ: {name: '全クリ', special: true, items: [['none','つけない',0], ['medal','完走メダル',0], ['band_vs','熱血ハチマキ',0], ['flag_vs','応援フラッグ',0], ['aura','闘志のオーラ',0], ['champ','全クリ王',0]]}
 };
 /* the champion skin changes color with the number of wins (only rounds with 5+ players count) */
@@ -3734,16 +3763,20 @@ const nextOf = (list, n) => list.find(x => x[0] > n) || null;
 const awardTint = (n, t) => { const x = pickTier(AWARD_TIERS, n); return !x ? '#cd7f32' : x[2] === 'rainbow' ? hsl2hex((t || 0)*.08, 85, 60) : x[2]; };
 const tierOf = w => { let t = null; for (const x of CHAMP_TIERS) if (w >= x[0]) t = x; return t; };
 const nextTier = w => CHAMP_TIERS.find(x => x[0] > w) || null;
-for (const k of ['snow', 'sky', 'surf', 'sub']) for (const it of SHOP[k].items) if (it[0] !== 'none') NEW2.add(k + ':' + it[0]);
+const LATER = k => !!SHOP[k].course || k === 'snow' || k === 'sky' || k === 'surf' || k === 'sub';   // shelves added after the prices were set
+/* the day-by-day shelves: a ride's skins are sold from the day its course opens */
+const DROP_OF = {}; for (const [n, d] of Object.entries(DROPS)) for (const v of d.add || []) DROP_OF[v] = +n;
+const shelfOpen = k => !SHOP[k].course || dropNow() >= (DROP_OF[SHOP[k].course] || 0), shelfNew = k => !!SHOP[k].course && newCourses().includes(SHOP[k].course);
+const shelves = () => { const a = Object.keys(SHOP).filter(shelfOpen); return [...a.filter(shelfNew), ...a.filter(k => !shelfNew(k))]; };
 (() => {
-  let sum = 0; for (const k in SHOP) for (const it of SHOP[k].items) if (!NEW_ITEMS.has(k + ':' + it[0]) && !NEW2.has(k + ':' + it[0])) sum += TIERW[it[2]];   // later additions must not change the older prices
+  let sum = 0; for (const k in SHOP) for (const it of SHOP[k].items) if (!NEW_ITEMS.has(k + ':' + it[0]) && !LATER(k)) sum += TIERW[it[2]];   // later additions must not change the older prices
   const K = COMPLETE_HOURS*COINS_PER_HOUR/sum;
   const nice = v => { if (v <= 0) return 0; const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v/p)*p; };
   for (const k in SHOP) for (const it of SHOP[k].items) it.price = nice(TIERW[it[2]]*K);
 })();
 /* looks that are earned, not bought: left out of the shop's completion count */
 const isBonus = (k, id) => { const x = k + ':' + id; return !!(AWARD_NEED[x] || REF_NEED[x] || ACH_ITEM[x] || WR_ITEM[x] || WORLD_ITEM[x] || x === 'color:comp'); };
-const ALL_ITEMS = Object.entries(SHOP).reduce((a, [k, q]) => a + (q.special ? 0 : q.items.filter(i => !isBonus(k, i[0])).length), 0);
+const allItems = () => Object.entries(SHOP).reduce((a, [k, q]) => a + (q.special || !shelfOpen(k) ? 0 : q.items.filter(i => !isBonus(k, i[0])).length), 0);
 const item = (cat, id) => SHOP[cat].items.find(i => i[0] === id) || SHOP[cat].items[0];
 const lookOf = (eq, wins = 0, awards = 0) => {
   const o = {}; for (const k in SHOP) o[k] = item(k, eq[k] || 'none')[0]; o.colorV = item('color', o.color)[3];
@@ -4476,6 +4509,18 @@ function kRing(K, r, col, e, w = 2.2, em = .4){
 }
 /* a gate standing across the path: near post in front of the rider, far post and beam behind */
 function kArch(K, e, w, post, beam){ K.yaw(e.fp ? 0 : 1); if (K === K2 && !e.fp) { if (e.front) post(K, w); else { post(K, -w); beam(K); } } else if (!e.front) { post(K, -w); beam(K); post(K, w); } K.yaw(0); }
+/* a banded planet with rings all the way round it. In 2D: far half of the rings, the ball, near half */
+function kSaturn(K, x, y, z, r, C, rx, tilt, w, rz){
+  const [body, a1, a2, ring] = C, n = 44;
+  if (K !== K2) { K.ball(x, y, z, r, body, 10, {ro: .8}); for (const [q, C2] of [[-.38, a1], [.04, a2], [.4, a1]]) K.ell(x, y + q*r, z, r*Math.sqrt(1 - q*q)*1.004, r*.1, r*Math.sqrt(1 - q*q)*1.004, 0, C2, 10, {ro: .8});
+    const P = i => { const a = i/n*Math.PI*2; return [x + Math.cos(a)*rx, y + Math.sin(a)*rx*.07 + Math.cos(a)*rx*tilt, z - Math.sin(a)*rz]; }; for (let i = 0; i < n; i++) { const p = P(i), q = P(i + 1); K.cap(p[0], p[1], p[2], q[0], q[1], q[2], w*.5, w*.5, i % 2 ? ring : mix(ring, body, .3), 10, {em: .15}); } return; }
+  const arc = (q, W, col, a) => { c.strokeStyle = col; c.lineWidth = W; c.beginPath(); c.ellipse(x, y, rx*q, rx*q*.16, Math.atan(tilt), a, a + Math.PI); c.stroke(); }, half = a => { c.lineCap = 'butt'; arc(1, w*1.9 + 1, kDark(body), a); arc(1.012, w*.8, ring, a); arc(.965, w*.62, mix(ring, body, .45), a); arc(.935, w*.4, mix(ring, '#ffffff', .4), a); };
+  half(Math.PI); c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.fillStyle = body; c.fillRect(x - r, y - r, r*2, r*2);
+  for (const [q, h, col] of [[-.72, .16, a1], [-.4, .13, a2], [-.16, .1, a1], [.2, .16, a2], [.5, .12, a1], [.78, .2, a2]]) { c.strokeStyle = col; c.lineWidth = r*h; c.beginPath(); c.ellipse(x, y + q*r - r*.12, r*1.1, r*.16, Math.atan(tilt), 0, Math.PI); c.stroke(); }
+  c.strokeStyle = 'rgba(20,8,40,.3)'; c.lineWidth = w*1.5; c.beginPath(); c.ellipse(x, y + w*1.7, rx, rx*.16, Math.atan(tilt), 0, Math.PI); c.stroke();
+  if (!liteOn) { const g = c.createRadialGradient(x - r*.4, y - r*.45, r*.1, x - r*.1, y - r*.1, r*1.15); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(10,6,40,.6)'); c.fillStyle = g; c.fillRect(x - r, y - r, r*2, r*2); }
+  c.restore(); half(0);
+}
 const kFlame = (K, x, y, l, t, a = '#ff7a1a', b = '#ffe07a') => { const q = 1 + Math.sin(t*.05)*.18 + Math.sin(t*.083)*.12; K.ell(x - l*.5*q, y, 0, l*.6*q, l*.2, l*.2, 0, a, 7, kEM); K.ell(x - l*.3*q, y, -.5, l*.34*q, l*.12, l*.12, 0, b, 7, {em: 1.6}); };
 const kWheel = (K, x, y, z, r, a, tire = '#26242e', hub = '#d5dae6') => { K.disc(x, y, z, r, 1.5, tire, 0, {ro: .7}); K.disc(x, y, z - .5, r*.58, 1.4, hub, 1, kSH); for (let i = 0; i < 3; i++) { const q = a + i*2.094; K.cap(x, y, z - 1.8, x + Math.cos(q)*r*.5, y + Math.sin(q)*r*.5, z - 1.8, r*.09, r*.09, kDark(hub), 1); } };
 const kBoom = (K, r, k, cols) => { for (let i = 0; i < 9; i++) { const a = i*.698, q = r*(.3 + k*.8); K.ball(Math.cos(a)*q, Math.sin(a)*q, (i % 3 - 1)*4, Math.max(.1, r*.36*(1 - k)), cols[i % cols.length], 7, kEM); } };
@@ -4537,11 +4582,18 @@ function rkBack(TH, cam){
 function rkRider(o, look){
   const rk = RK[o.board], [sx, sy, sc, md] = rk.seat, win = o.mode === 'win';
   if (o.roll) { const q = Math.cos(o.roll); c.translate(0, -12); c.scale(1, Math.abs(q) < .12 ? .12*(q < 0 ? -1 : 1) : q); c.translate(0, 12); }
-  rk.ride(kit(), o.t, o, 0);
+  const sk = rkSkin(o.board, look), ride = p => { (sk && sk.ride || rk.ride)(rkKit(sk), o.t, o, p); if (sk && sk.add) sk.add(kit(), o.t, o, p); };
+  ride(0);
   c.save(); c.translate(sx, sy + (rk.bob ? rk.bob(o) : 0)); c.scale(sc, sc); const po = {...o, mode: win && md === 'board' ? 'win' : md === 'board' && (o.ug || o.flip) ? 'boardair' : md}; if (win && md !== 'board') po.carry = true; stick(pose(po), rk.noBack ? {...look, back: 'none'} : look, po); c.restore();
-  rk.ride(kit(), o.t, o, 1);
+  ride(1);
 }
 /* ----- N: space rocket ----- */
+/* the surface below in 2D: craters sliding past in rows, darker towards the viewer */
+function moonGround(cam){
+  const y0 = VH*.82, g = c.createLinearGradient(0, y0, 0, VH); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(5,4,24,.45)'); c.fillStyle = g; c.fillRect(0, y0, VW, VH - y0 + 2);
+  for (const [y, sp, par, r] of liteOn ? [[.93, 76, .6, 13]] : [[.85, 46, .42, 6], [.9, 64, .52, 10], [.965, 96, .66, 17]]) for (let i = Math.floor((cam*par - 40)/sp); i*sp - cam*par < VW + 40; i++) { const x = i*sp - cam*par + hash(i*3.1 + y)*sp*.5, R = r*(.55 + hash(i*5.7 + y)*.6), Y0 = VH*y + hash(i*1.9)*3;
+    c.fillStyle = 'rgba(255,255,255,.17)'; c.beginPath(); c.ellipse(x, Y0 + R*.06, R*1.12, R*.34, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(8,6,32,.5)'; c.beginPath(); c.ellipse(x, Y0, R, R*.27, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.09)'; c.beginPath(); c.ellipse(x + R*.12, Y0 + R*.08, R*.72, R*.16, 0, 0, 7); c.fill(); }
+}
 RK.rocket = {hover: 1, seat: [-2, -10.5, 1, 'straddle'], bgm: 10, deck: ['#c9cbd6', '#a9adc0', '#46e8ff'], deckM: 1, fp: ['#2a3a8a', '#46a8ff', '#c8fbff'], shot: '#46e8ff', spray: null,
   base: {far: 'space', farCol: '#2a2f5a', hill: '#4a4f6a', hill2: '#3e4360', hillTop: 'none', dark: 1, sun: 'earth', weather: 'star', pit: 'void', foes: ['alien', 'ufo'], enemy: ['#7dff8a', '#d4ffd9', '#3fbf4f', '#c56bff'], g: THEMES[10].g},
   pal: [{sky: ['#05061a', '#1b1f45']}, {sky: ['#12052e', '#5a1f78'], hill: '#5a3a7a', hill2: '#4a2f66'}, {sky: ['#021a2a', '#0d5a66'], hill: '#2f5f6a', hill2: '#274f5a'}, {sky: ['#1a0614', '#7a2a3a'], hill: '#7a4a4a', hill2: '#663c3c'}],
@@ -4555,7 +4607,7 @@ RK.rocket = {hover: 1, seat: [-2, -10.5, 1, 'straddle'], bgm: 10, deck: ['#c9cbd
   nose(K, t){ K.cap(0, 6, 0, 0, -26, 24, 30, 15, '#f4f6fc', 0, kSH); K.cap(0, -28, 26, 0, -48, 42, 14, 2, '#ff5a4e', 0, kSH); for (const s of [-1, 1]) K.poly([[s*24, 4], [s*66, 8], [s*58, -10], [s*22, -14]], -2, 2, 1, '#ff5a4e'); },
   far(K, cam, e){ // planets, a galaxy and shooting stars
     const w = L.w, C = [['#e8a05a', '#f5d0a0'], ['#ff7bc0', '#ffd9ee'], ['#5ad0ff', '#d0f4ff'], ['#9be15d', '#e6ffd0']][w % 4], x = VW*.72 - (cam*.02) % (VW*1.5), px = x < -70 ? x + VW*1.5 : x, y = 46;
-    K.ball(px, y, 90, 24, C[0], 10, {ro: .8}); for (let i = 0; i < 26; i++) { const a = i/26*Math.PI*2, b = a + .25, P = q => [px + Math.cos(q)*42, y + Math.sin(q)*9 - Math.cos(q)*8, 90 - Math.sin(q)*36]; const p = P(a), r = P(b); if (Math.sin(a) > -.35 || Math.abs(Math.cos(a)) > .6) K.cap(p[0], p[1], p[2], r[0], r[1], r[2], 1.5, 1.5, C[1], 0, {em: .25}); }
+    if (K === K2) moonGround(cam); kSaturn(K, px, y, 90, 24, [C[0], C[1], mix(C[0], '#7a3a5a', .3), C[1]], 42, -.19, 3, 36);
     const x2 = (VW*1.3 - (cam*.035) % (VW*1.7)); K.ball(x2, 76, 80, 9, '#c9cbd6', 10, {ro: .9}); K.ball(x2 - 3, 73, 73, 2, '#a4a7b8'); K.ball(x2 + 3, 79, 72.5, 1.5, '#a4a7b8');
     for (let i = 0; i < 2; i++) { const k = (e.t*.00023 + i*.53) % 1; if (k < .22) { const q = k/.22, x0 = VW*(.9 - i*.35) - q*110, y0 = 8 + i*22 + q*40; K.cap(x0 + 26, y0 - 10, 60, x0, y0, 60, .1, 1.1, '#e8fbff', 7, kEM); } }
   },
@@ -4576,7 +4628,7 @@ RK.rocket = {hover: 1, seat: [-2, -10.5, 1, 'straddle'], bgm: 10, deck: ['#c9cbd
 PR.rock = (K, p, e) => { const r = 11 + e.h*7, a = e.t*.0006*(e.i % 2 ? 1 : -1) + e.i; K.ball(0, 0, 10, r, '#7d7488', 10, {ro: .9, s: e.h}); for (let i = 0; i < 5; i++) { const q = a + i*1.257; K.ball(Math.cos(q)*r*.62, Math.sin(q)*r*.62, 10 - r*.55, r*(.18 + .1*(i % 2)), i % 2 ? '#5f586c' : '#968da2', 10, {ro: .9}); } if (e.near > 0 && e.near < 60 && !e.fp) kAt(0, 0, 0, 1, k => kBoom(k, 18, e.near/60, ['#ff9f43', '#ffe07a'])); };
 PR.sat = (K, p, e) => { kRing(K, 25, p.last ? '#ff6bcb' : '#46e8ff', e, 2.2, .6); if (e.front) return; for (const s of [-1, 1]) { K.box(0, s*31, 0, 5, 3.4, 4, .8, 0, '#d5dae6', 1, kSH); for (const q of [-1, 1]) K.box(q*13, s*31, 0, 7, 3, .5, .3, 0, '#2f6bd8', 1, {ro: .2}); } }; PF.add('sat'); kSide.sat = 0;
 PR.warp = (K, p, e) => { kRing(K, 27 + Math.sin(e.t*.01 + e.i)*1.5, hsl2hex((e.i*36 + e.t*.12) % 360, 95, 64), e, 1.9, 1); }; PF.add('warp'); kSide.warp = 0;
-PR.planet = (K, p, e) => { K.ball(0, 6, 74, 52, '#e8a05a', 10, {ro: .8}); for (const [y, r, q] of [[-14, 47, '#f5c98a'], [8, 52, '#d18a44'], [24, 44, '#f5d0a0']]) K.ell(0, y, 73, r*.985, 5, r*.985, 0, q, 4, {ro: .8}); if (e.fp) return; const n = 44; for (let i = 0; i < n; i++) { const a = i/n*Math.PI*2, z = Math.sin(a); if (z < 0) continue; const P = q => [Math.cos(q)*150, 14 + Math.sin(q)*4, 74 - Math.sin(q)*66]; const u = P(a), v = P(a + Math.PI*2/n); K.cap(u[0], u[1], u[2], v[0], v[1], v[2], 2.6, 2.6, i % 2 ? '#ffe3b8' : '#d9b48a', 10, {em: .15}); } }; kSide.planet = 120;
+PR.planet = (K, p, e) => { kSaturn(K, 0, 6, 74, 52, ['#e8a05a', '#f5c98a', '#d18a44', '#ffe3b8'], e.fp ? 92 : 140, -.05, 6, 66); }; kSide.planet = 120;
 PR.hole = (K, p, e) => { const q = e.q, r = 30*q + 4, t = e.t*.004; for (let i = 0; i < 30; i++) { const a = i*.21 + t, d = r*(1.25 + (i % 5)*.16), b = [Math.cos(a)*d, Math.sin(a)*d*.42 + Math.cos(a)*d*.16, -Math.sin(a)*d*.5]; K.ball(b[0], b[1], 14 + b[2], 1.4 + (i % 3)*.8, ['#ff9f43', '#ffe07a', '#ff5a8a', '#b06bff'][i % 4], 7, kEM); } K.ball(0, 0, 8, r, '#07040f', 0, {ro: 1}); for (let i = 0; i < 8; i++) { const k = (e.t*.0011 + i/8) % 1, a = i*.785 + k*2.4, d = r*(3.4 - k*2.4); K.cap(Math.cos(a)*d, Math.sin(a)*d*.8, 0, Math.cos(a + .16)*d*.92, Math.sin(a + .16)*d*.74, 0, .4, 1.3, '#d9c8ff', 7, kEM); } };
 PR.moon = (K, p, e) => { K.ball(0, 0, 14, 15, '#c9cbd6', 10, {ro: .9}); for (const [x, y, r] of [[-5, -5, 3.4], [6, 1, 2.6], [-2, 7, 2.2], [3, -9, 1.6]]) K.ell(x, y, .6, r, r*.9, 1, 0, '#9a9db0', 10, {ro: 1}); };
 PR.mother = (K, p, e) => { const b = Math.sin(e.t*.0016)*3; c.translate(0, -26 + b); K = kit(); if (!e.fp && K === K2) { c.globalAlpha = .22; c.fillStyle = '#7dff8a'; c.beginPath(); c.moveTo(-26, 10); c.lineTo(26, 10); c.lineTo(58, 130); c.lineTo(-58, 130); c.fill(); c.globalAlpha = 1; } K.ell(0, -12, 46, 34, 24, 30, 0, '#8ff0ff', 6, {ro: .1}); K.ball(0, -14, 40, 9, '#7dff8a'); K.eye(-3, -16, 31.5, 2.2); K.eye(4, -16, 31.5, 2.2); K.ell(0, 4, 44, 88, 13, 40, 0, '#b8bed0', 1, {ro: .25}); K.ell(0, 9, 44, 60, 9, 34, 0, '#7e8498', 1, {ro: .3}); for (let i = 0; i < 9; i++) K.ball(-72 + i*18, 5 + Math.abs(i - 4)*-.8, 44 - 40*Math.sqrt(Math.max(0, 1 - ((i - 4)*18/88)**2)), 3, Math.floor(e.t/170 + i) % 3 ? '#ff6bcb' : '#fff27a', 7, kEM); };
@@ -4597,7 +4649,7 @@ RK.train = {rail(K, r, cam, a, b){ // two glowing rails on arches of light
     const a = (o.x || 0)/6;
     if (part) { K.box(-8, -7, -6.4, 7, 4.4, .8, .5, 0, '#a83232', 0, kSH); K.box(-8, -7, -7, 5.4, .6, .5, .2, 0, '#ffcf3f', 1, kSH); for (const x of [-11, -3]) kWheel(K, x, -2.6, -6, 3.2, a, '#2a2a33', '#e8402a'); kWheel(K, 6, -3.6, -6, 4.4, a, '#2a2a33', '#e8402a'); kWheel(K, 15, -3, -6, 3.4, a, '#2a2a33', '#e8402a'); K.cap(-3 + Math.cos(a)*1.6, -2.6 + Math.sin(a)*1.6, -9, 15 + Math.cos(a)*1.6, -3 + Math.sin(a)*1.6, -9, .7, .7, '#d5dae6', 1); return; }
     for (const x of [-11, -3, 6, 15]) kWheel(K, x, -3, 6, 3.4, a, '#2a2a33', '#e8402a');
-    K.box(3, -5, 0, 18, 1.8, 6, .6, 0, '#2f3340', 1); K.box(-8, -8, 0, 8, 4.4, 6, .8, 0, '#8e2626', 0, kSH); K.cap(4, -11, 0, 18, -11, 0, 5.4, 5.4, '#2f3a4e', 1, kSH); for (const x of [5, 11, 17]) K.disc(x, -11, 0, 5.8, .5, '#ffcf3f', 1, {ro: .2, rot: 0});
+    K.box(3, -5, 0, 18, 1.8, 6, .6, 0, '#2f3340', 1); K.box(-8, -8, 0, 8, 4.4, 6, .8, 0, '#8e2626', 0, kSH); K.cap(4, -11, 0, 18, -11, 0, 5.4, 5.4, '#2f3a4e', 1, kSH); for (const x of [5, 11, 17]) K.cyl(x, -11, 0, 5.8, .6, 1, '#ffcf3f', 1, {ro: .2, rot: Math.PI/2});
     K.disc(22.4, -11, -1, 3.6, .8, '#ffcf3f', 1, kSH); K.ball(23.4, -11, -1.6, 2.2, '#fff6c8', 7, kEM); K.cyl(16, -19, 0, 2.2, 4, 1.5, '#2f3340', 1); K.cyl(16, -23.4, 0, 3.8, .8, 1, '#ffcf3f', 1); K.ball(9, -17, 0, 2.6, '#ffcf3f', 1, kSH);
     K.poly([[20, -3], [28, 1], [20, 1]], -5, 5, .6, '#e8402a'); for (const x of [-15, -1]) K.cap(x, -11, 5, x, -31, 5, .7, .7, '#ffcf3f', 1);
     for (let i = 0; i < 5; i++) { const k = (t*.0009 + i/5) % 1; c.globalAlpha = (1 - k)*.75; c.fillStyle = hsl2hex(i*70 + t*.02, 60, 88); circ(16 - k*46, -27 - k*16, 2.5 + k*6); } c.globalAlpha = 1;
@@ -4754,7 +4806,7 @@ RK.carpet = {hover: 1, seat: [-1, -5.4, 1, 'board'], bgm: 2, deck: ['#e4b870', '
   base: {far: 'dunes', farCol: '#8a6aa0', hill: '#7a5a8a', hill2: '#6a4c7a', hillTop: 'none', dark: 1, sun: 'moon', weather: 'glint', foes: ['ghost', 'mummy', 'beetle', 'bat'], enemy: ['#c9a227', '#f5e3a0', '#8a6d12', '#2bb3a3'], g: THEMES[2].g},
   pal: [{sky: ['#120a3a', '#6a3a8a']}, {sky: ['#ff8a4a', '#ffe0a0'], dark: 0, sun: 'sun', weather: 'sand', farCol: '#f0b870', hill: '#ebb46a', hill2: '#dfa55c'}, {sky: ['#041a3a', '#1f6a8a'], farCol: '#4a7a9a', hill: '#3a6a8a', hill2: '#305a78'}, {far: 'ruins', farCol: '#a86a5a', sky: ['#5a1a3a', '#ff9a6a'], dark: 0, sun: 'sun', hill: '#b87a5a', hill2: '#a86a4c'}],
   bob: o => Math.sin(o.t*.007 + .4)*1.2,
-  ride(K, t, o, part){ if (part) return; const n = 11, P = i => [-23 + i*4.4, -4 + Math.sin(t*.007 - i*.62)*1.7 - Math.max(0, i - 9)*1.6]; for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), m = [(a[0] + b[0])/2, (a[1] + b[1])/2], r = Math.atan2(b[1] - a[1], b[0] - a[0]); K.box(m[0], m[1], 0, 2.5, .9, 11, .4, r, i % 10 ? '#8a2f9a' : '#ffcf3f', 8, {ro: .7}); K.box(m[0], m[1] - .3, 0, 2.4, .9, 7.6, .3, r, i % 10 ? (i % 3 ? '#d0489a' : '#46c8c0') : '#ffcf3f', 8, {ro: .7}); if (K === K2) { c.fillStyle = '#ffcf3f'; c.fillRect(m[0] - 1, m[1] + .3, 2, .9); } } for (const s of [-10, 10]) for (const [q, d] of [[0, -1], [n, 1]]) { const a = P(q); K.cap(a[0], a[1], s, a[0] + d*4, a[1] + 1.6 + Math.sin(t*.01)*1, s, .7, 1.1, '#ffcf3f', 8); } for (let i = 0; i < 4; i++) { const k = (t*.0012 + i/4) % 1; K.star(-24 - k*32, -3 + Math.sin(i*2 + t*.004)*7, -1, 0, 2.4*(1 - k), i % 2 ? '#ffd23f' : '#ff9fe0', 7, kEM); } },
+  ride(K, t, o, part){ if (part) return; const n = 11, P = i => [-23 + i*4.4, -4 + Math.sin(t*.007 - i*.62)*1.7 - Math.max(0, i - 9)*1.6]; for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), m = [(a[0] + b[0])/2, (a[1] + b[1])/2], r = Math.atan2(b[1] - a[1], b[0] - a[0]); K.box(m[0], m[1], 0, 2.5, .9, 11, .4, r, i % 10 ? '#8a2f9a' : '#ffcf3f', 8, {ro: .7}); K.box(m[0], m[1] - .3, 0, 2.4, .9, 7.6, .3, r, i % 10 ? (i % 3 ? '#d0489a' : '#46c8c0') : '#ffcf3f', 8, {ro: .7}); if (K === K2 || K === KD && KD.raw === K2) { c.fillStyle = '#ffcf3f'; c.fillRect(m[0] - 1, m[1] + .3, 2, .9); } } for (const s of [-10, 10]) for (const [q, d] of [[0, -1], [n, 1]]) { const a = P(q); K.cap(a[0], a[1], s, a[0] + d*4, a[1] + 1.6 + Math.sin(t*.01)*1, s, .7, 1.1, '#ffcf3f', 8); } for (let i = 0; i < 4; i++) { const k = (t*.0012 + i/4) % 1; K.star(-24 - k*32, -3 + Math.sin(i*2 + t*.004)*7, -1, 0, 2.4*(1 - k), i % 2 ? '#ffd23f' : '#ff9fe0', 7, kEM); } },
   nose(K, t){ for (let i = 0; i < 5; i++) { const w = Math.sin(t*.005 - i*.6)*3; K.box(0, 4 - i*9 + w, i*9, 62 - i*5, 3, 5, 1, 0, '#8a2f9a', 8); K.box(0, 3 - i*9 + w, i*9 - 1, 46 - i*4, 3, 5, 1, 0, i % 2 ? '#d0489a' : '#46c8c0', 8); } for (const s of [-1, 1]) K.cap(s*42, -34, 38, s*48, -26, 34, 2, 3, '#ffcf3f', 8); },
   back(K, cam, e){ // a city of domes, and pyramids
     e.each(210, .32, (x, i, q) => { if (q < .45) return; const h = 40 + q*30; K.poly([[x - h*1.1, 178], [x, 178 - h], [x + h*1.1, 178]], 70, 72, .5, mix('#d8a860', e.TH.sky[1], e.TH.dark ? .3 : .15), 2, {ro: .9}); K.poly([[x, 178 - h], [x + h*1.1, 178], [x + h*.3, 178]], 68, 69, .3, mix('#a87a40', e.TH.sky[0], .3), 2, {ro: .9}); });
@@ -5007,6 +5059,124 @@ PR.rewind = (K, p, e) => { const a = -e.t*.006; K.disc(0, 0, 16, 23, 1.6, '#efe6
 PR.glass = (K, p, e) => { c.translate(0, -20); K = kit(); for (const s of [-1, 1]) { K.box(0, s*78, 54, 58, 5, 20, 2, 0, '#d8a83a', 1, kSH); K.cap(s*50, -74, 54, s*50, 74, 54, 3, 3, '#d8a83a', 1, kSH); } K.poly([[-34, 70], [0, 34 + Math.sin(e.t*.001)*6], [34, 70]], 44, 64, 3, '#ffd98a', 2); K.poly([[-26, -40], [26, -40], [0, -6]], 44, 64, 2, '#ffd98a', 2); K.cap(0, -8, 54, 0, 60, 54, 1.2, 1.2, '#ffe9a8', 7, kE2); if (K === K2) { c.globalAlpha = .3; c.fillStyle = '#d8f4ff'; c.beginPath(); c.moveTo(-42, -73); c.quadraticCurveTo(-42, -20, -4, 0); c.quadraticCurveTo(-42, 20, -42, 73); c.lineTo(42, 73); c.quadraticCurveTo(42, 20, 4, 0); c.quadraticCurveTo(42, -20, 42, -73); c.fill(); c.globalAlpha = 1; } for (let i = 0; i < 5; i++) K.ball(Math.sin(i*2)*24, -30 + i*18, 40, 1.6, '#ffe9a8', 7, kEM); }; kSide.glass = 70;
 PR.eater = (K, p, e) => { const n = 11, G1 = '#ffcf3f', C1 = '#5a3fb0', P = i => [18 - i*15, Math.sin(e.t*.0055 - i*.5)*20 + i*2]; for (let i = n; i > 0; i--) { const [x, y] = P(i), r = 17 - i*1; K.ell(x, y, 5, 11, r, r, 0, i % 2 ? C1 : '#7a5ae0', 1, {ro: .35}); K.disc(x, y, 5 - r, r*.52, .8, '#fff8e4', 0); K.cap(x, y, 3 - r, x + Math.sin(e.t*.006 + i)*r*.4, y - Math.cos(e.t*.006 + i)*r*.4, 3 - r, .8, .5, '#2a2050'); K.poly([[x - 5, y - r + 1], [x - 1, y - r - 10], [x + 5, y - r + 1]], 4, 7, .5, G1, 1, kSH); } const [x, y] = P(0), m = .25 + Math.abs(Math.sin(e.t*.007))*.4; for (const z of [16, -6]) { K.cap(x - 6, y - 14, z, x - 26, y - 32, z*1.3, 3.4, .6, G1, 1, kSH); K.cap(x - 6, y - 32, z, x - 16, y - 44, z, 2, .3, G1, 1); } K.ell(x, y, 5, 20, 19, 17, 0, '#7a5ae0', 1, {ro: .35}); kAt(x + 8, y + 4, m*.7, 1, g => { g.cap(0, 2, 4, 32, 1, 4, 9, 5, C1, 1, {ro: .35}); for (let i = 0; i < 5; i++) g.cyl(9 + i*5.4, -6, -2, 1.6, 3.4, .05, '#ffffff'); }); kAt(x + 8, y - 4, -m, 1, g => { g.cap(0, -3, 4, 34, -2, 4, 12, 6, '#7a5ae0', 1, {ro: .35}); for (let i = 0; i < 5; i++) g.cyl(10 + i*5.4, 6, -3, 1.7, 3.6, .05, '#ffffff', 0, {rot: Math.PI}); g.ball(33, -7, 0, 2.6, G1, 1); }); for (const z of [-11, -13.6]) K.ball(x + 9, y - 13, z, z < -12 ? 2 : 5, z < -12 ? '#2a0a2a' : '#ff4a6a', 7, kEM); };
 
+/* ---------- skins for the rides of courses N-Z ----------
+   Names and prices are in SHOP[ride] (a shelf opens on the day its course does); RS[ride][id] is how the skin looks.
+   skin: m = repaint {standard colour: colour | [colour, material, options]} ('R' = rainbow), add = extra parts (after ride), nadd = the same in first person,
+   ride / nose = a whole new model. Extra parts must move with the ride, so they repeat its wobble. */
+const kGold = [['#ffc928', 1, {ro: .24, em: .3}], ['#e09a12', 1, {ro: .28, em: .26}], ['#fff0b0', 1, {ro: .22, em: .26}]];
+const kGlint = (K, t, P) => P.forEach(([x, y, z], i) => { const k = (t*.0009 + i*.37) % 1; if (k < .4) K.star(x, y, z - .4, z, 2.6*Math.sin(k/.4*Math.PI) + .1, '#fffbe0', 7, kEM); });
+const kFace = (K, x, y, z, r) => { for (const s of [-1, 1]) { K.eye(x + s*r*1.5, y, z, r); K.ell(x + s*r*2.6, y + r*1.5, z, r*.8, r*.5, .3, 0, '#ff9fc0'); } K.ell(x, y + r*1.1, z, r*.7, r*.45, .3, 0, '#8a2f4a'); };
+const RS = {
+  rocket: {
+    pencil: {m: {'#f4f6fc': '#ffc21f', '#6e7488': ['#c9ced8', 1]},
+      add(K, t, o, part){ if (part) return; K.cap(12, -6, 0, 18, -6, 0, 4.9, 1.7, '#f3cf9a', 5); K.cap(17.6, -6, 0, 20.6, -6, 0, 1.8, .5, '#2a2a33'); for (const y of [-8.4, -3.4]) K.cap(-9, y, -4.4, 10, y, -4.4, .35, .35, '#d9960a'); K.box(-13, -6, 0, 1.6, 5, 5, .6, 0, '#c9ced8', 1, kSH); K.box(-15.6, -6, 0, 1.6, 4.6, 4.6, 1, 0, '#ff8fb0'); },
+      nadd(K){ K.cap(0, -27, 25, 0, -44, 40, 14.6, 5, '#f3cf9a', 5); K.cap(0, -44, 39, 0, -51, 43, 5.4, 1.4, '#2a2a33'); }},
+    shark: {m: {'#f4f6fc': '#5a8fb8', '#ff5a4e': '#3f7096'},
+      add(K, t, o, part){ if (part) { K.cap(-7, -2.4, -4.6, 13, -2.6, -4.4, 1.5, 1.6, '#eef4fa'); K.poly([[2, -3], [-5, 4], [-3, -4]], -7, -5.6, .3, '#3f7096'); for (let i = 0; i < 4; i++) K.poly([[9 + i*2.3, -4.4], [11 + i*2.3, -4.4], [10 + i*2.3, -2.2]], -5.6, -5, .1, '#ffffff'); K.eye(12, -8.2, -4.2, 1.3); return; } K.poly([[-9, -10], [-13, -19], [-3, -11]], -.8, .8, .3, '#3f7096'); },
+      nadd(K){ for (const s of [-1, 1]) K.eye(s*13, -27, 13, 3.4); K.poly([[-3, -14], [0, -34], [3, -14]], -6, 6, 1, '#3f7096'); }},
+    ufo: {ride(K, t, o, part){ const n = Math.floor(t/140);
+        if (part) { for (let i = 0; i < 5; i++) K.ball(-14 + i*7, -4.2 + Math.abs(i - 2)*-.5, -10.4 + Math.abs(i - 2)*1.3, 1.5, (i + n) % 3 ? '#ff6bcb' : '#fff27a', 7, kEM); return; }
+        if (o.mode !== 'win') for (let i = 0; i < 3; i++) K.ell(0, 1 + i*3 + (t*.02 % 3), 0, 9 - i*2.4, 1, 6 - i*1.6, 0, '#7dff8a', 7, kEM);
+        K.ell(0, -2.6, 0, 11, 3.4, 9, 0, '#7e8498', 1, kSH); K.ell(0, -5, 0, 22, 4, 13, 0, '#c9cfe0', 1, kSH); K.ell(0, -8, 0, 11, 3.4, 8.6, 0, '#46d8c0', 0, kSH); },
+      nose(K, t){ const n = Math.floor(t/140); K.ell(0, 12, 0, 92, 30, 26, 0, '#c9cfe0', 1, kSH); K.ell(0, -8, 6, 46, 16, 16, 0, '#46d8c0', 0, kSH); for (let i = 0; i < 7; i++) K.ball(-66 + i*22, 3 - (9 - (i - 3)**2)*1.5, -22, 5, (i + n) % 3 ? '#ff6bcb' : '#fff27a', 7, kEM); }},
+    gold: {m: {'#f4f6fc': kGold[0], '#ff5a4e': kGold[1], '#6e7488': kGold[1]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-6, -9, -6], [6, -3, -6], [15, -8, -5]]); }},
+    galaxy: {m: {'#f4f6fc': ['#2a1a6a', 0, {ro: .1}], '#ff5a4e': '#8a4af0', '#ff7a1a': 'R', '#ffe07a': '#ffffff'}, add(K, t, o, part){ if (!part) return; for (let i = 0; i < 8; i++) K.ball(-9 + i*2.9, -6 + Math.sin(i*2.4)*3.2, -5, .35 + (i % 3)*.2 + Math.sin(t*.006 + i*2)*.15, ['#ffffff', '#ffd23f', '#7ae0ff'][i % 3], 7, kEM); }, nadd(K, t){ for (let i = 0; i < 9; i++) K.ball(Math.sin(i*2.4)*13, -4 - i*3.4, 0, 1 + (i % 3)*.4 + Math.sin(t*.006 + i*2)*.3, ['#ffffff', '#ffd23f', '#7ae0ff'][i % 3], 7, kEM); }}
+  },
+  train: {
+    sakura: {m: {'#2f3a4e': '#ff9fc8', '#3a465c': '#ffc4dc', '#a83232': '#ffd9e8', '#8e2626': '#ff8ab8', '#2f3340': '#8a4a68', '#e8402a': '#ff6fa8'},
+      add(K, t, o, part){ if (part) for (let i = 0; i < 3; i++) kPetal(K, 6 + i*5, -11, -6.2, 1.5); for (let i = 0; i < 5; i++) if (!part) { const k = (t*.0007 + i/5) % 1; K.ell(-8 - k*40, -26 + Math.sin(i*2 + k*7)*7 + k*12, 0, 1.5*(1 - k) + .2, .9*(1 - k) + .1, .4, i + k*5, '#ffc4dc', 8); } }, nadd(K){ kPetal(K, 0, -18, 4.4, 9); }},
+    ghost: {m: {'#2f3a4e': '#4a2f7a', '#3a465c': '#6a4aa8', '#a83232': '#2f2350', '#8e2626': '#241a40', '#ffcf3f': ['#7dffb0', 7, kE2], '#e8402a': '#8a5ae0', '#fff6c8': ['#7dff8a', 7, kEM]},
+      add(K, t, o, part){ if (part) { K.poly([[12, -8.6], [14, -7.6], [16, -8.8], [18, -7.6], [20, -8.8], [20, -7], [12, -7]], -6, -5.4, .1, '#ffffff'); K.ball(18, -13, -4.6, 1.9, '#7dffb0', 7, kEM); K.ball(18.6, -13, -6.2, .8, '#241a40'); } }, nadd(K){ for (const s of [-1, 1]) { K.ball(s*10, -23, 2, 5.6, '#7dffb0', 7, kEM); K.ball(s*9, -23, -3, 2.4, '#241a40'); } K.poly([[-15, -11], [-10, -8], [-5, -11], [0, -8], [5, -11], [10, -8], [15, -11], [12, -4], [-12, -4]], 1, 3, .3, '#ffffff'); }},
+    bullet: {ride(K, t, o, part){ const W = '#f4f7fc', B = '#1f5fd0';
+        if (part) { K.poly([[-19, -11], [3, -11], [10, -9], [10, -3], [-19, -3]], -7, -6.2, .6, W, 0, kSH); K.box(-3, -5, -7.4, 16, .9, .4, .2, 0, B, 0, kSH); for (let i = 0; i < 3; i++) K.box(-15 + i*4.6, -8.4, -7.3, 1.5, 1.4, .3, .5, 0, '#22304a', 6, {ro: .1}); return; }
+        K.box(-2, -1.8, 0, 17, 1.2, 5.4, .5, 0, '#3a3f4e', 1); K.poly([[-19, -11], [2, -11], [2, -2], [-19, -2]], -6, 6, 1, W, 0, kSH);
+        K.poly([[1, -17], [8, -16], [15, -12], [24, -6], [28, -3], [27, -1.6], [1, -1.6]], -5.8, 5.8, 2, W, 0, {ro: .12}); K.poly([[8.6, -15], [14, -12], [16, -10], [9, -10.6]], -6.4, 6.4, .5, '#22304a', 6, {ro: .08}); K.poly([[1, -6], [20, -6], [25.6, -4], [25, -3], [1, -4]], -6.3, 6.3, .2, B, 0, kSH); K.ball(23, -5.4, -4.6, 1.2, '#fff6c8', 7, kEM);
+        if (o.mode !== 'win') for (let i = 0; i < 4; i++) { const k = (t*.003 + i/4) % 1; K.cap(-22 - k*24, -14 + i*3.6, 0, -32 - k*30, -14 + i*3.6, 0, .5*(1 - k), .1, '#a8d4ff', 7, kE2); } },
+      nose(K, t){ K.cap(0, 16, 0, 0, -20, 34, 40, 17, '#f4f7fc', 0, {ro: .12}); K.poly([[-20, 0], [-11, -20], [11, -20], [20, 0]], -24, -20, 1, '#22304a', 6, {ro: .08}); for (const s of [-1, 1]) { K.cap(s*37, 12, -6, s*15, -24, 24, 3, 2, '#1f5fd0', 0, kSH); K.ball(s*9, -29, 24, 3, '#fff6c8', 7, kEM); } }},
+    gold: {m: {'#2f3a4e': kGold[0], '#3a465c': kGold[2], '#a83232': kGold[1], '#8e2626': kGold[1], '#2f3340': kGold[1], '#ffcf3f': kGold[2], '#e8402a': kGold[0]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-8, -10, -8], [8, -14, -7], [16, -8, -7]]); }}
+  },
+  kite: {
+    sakura: {m: {'#fff6e6': '#ffe3ef', '#e8402a': '#ff7fb0', '#2f5fc8': '#ff9fc8'}},
+    yakko: {m: {'#2f5fc8': '#24408e', '#e8402a': '#2f6bd8'}, add(K, t, o, part){ if (part) return; const w = Math.sin(t*.005)*.8, f = {o: [0, -3 + w, 0], u: [1, -.06, 0], v: [0, .34, -.94], n: [0, .94, .34]}, dot = (x, y, r, C) => { const p = []; for (let i = 0; i < 10; i++) p.push([x + Math.cos(i*.628)*r, y + Math.sin(i*.628)*r]); K.poly(p, -1.1, -.7, .1, C, 8, {f}); }; for (const [x, y] of [[-14, -5], [-14, 5]]) dot(x, y, 3, '#ffd23f'); dot(2, 0, 6.4, '#ffe6cc'); for (const s of [-1, 1]) dot(3.4, s*2.6, 1, '#22222c'); dot(-.8, 0, 1.3, '#e8402a'); },
+      nadd(K, t){ const w = Math.sin(t*.004)*1; K.ell(0, -8 + w, -4, 13, 8, 2, 0, '#ffe6cc', 8); kFace(K, 0, -9 + w, -6, 1.8); }},
+    dragon: {m: {'#fff6e6': '#3fb87a', '#e8402a': '#ffcf3f', '#2f5fc8': '#1f8a5a', '#ffffff': '#3fb87a'}, add(K, t, o, part){ const w = Math.sin(t*.005)*.8, j = Math.abs(Math.sin(t*.004))*1.4; if (part) return; K.cap(20, -5 + w, 0, 29, -11 + w, 0, 4.4, 4.2, '#3fb87a', 0, {ro: .4}); K.ell(35, -12 + w, 0, 7, 3.6, 4, .1, '#3fb87a', 0, {ro: .4}); K.ell(34, -8.6 + w + j, 0, 5.6, 1.6, 3, .1, '#ffe9b0'); for (const z of [2.4, -2.4]) { K.cap(28, -14 + w, z, 21, -21 + w, z*1.6, 1.2, .3, '#ffcf3f', 1); K.cap(40, -11 + w, z, 46, -7 + w + Math.sin(t*.01 + z)*2, z*2, .5, .2, '#ffcf3f'); } K.ball(31.6, -15 + w, -3, 1.9, '#ffffff'); K.eye(32.2, -15 + w, -4.6, 1); for (let i = 0; i < 3; i++) K.poly([[21 + i*3, -10 + w - i*2], [20 + i*3, -15 + w - i*2], [24 + i*3, -12 + w - i*2]], -.5, .5, .2, '#ff9f43'); },
+      nadd(K, t){ const w = Math.sin(t*.004)*2; K.ell(0, -30 + w, 10, 20, 13, 14, 0, '#3fb87a', 0, {ro: .4}); K.ell(0, -36 + w, 22, 13, 9, 12, 0, '#4fcf8a', 0, {ro: .4}); for (const s of [-1, 1]) { K.cap(s*11, -38 + w, 8, s*24, -62 + w, 4, 4, .8, '#ffcf3f', 1); K.ball(s*14, -38 + w, 2, 4.4, '#ffffff'); K.cap(s*10, -36 + w, 24, s*38, -30 + w + Math.sin(t*.01 + s)*4, 20, 1.2, .5, '#ffcf3f'); } }},
+    gold: {m: {'#fff6e6': kGold[0], '#e8402a': kGold[2], '#2f5fc8': kGold[1], '#8a5a2e': kGold[1], '#ffffff': kGold[2]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-10, -4, -10], [6, -2, -11], [16, -6, -8]]); }}
+  },
+  dino: {
+    fire: {m: {'#4fae7a': '#e8502a', '#5fbe8a': '#ff6f3f', '#2f7f58': '#a8321a', '#ff9f43': ['#ffd23f', 7, kE2]}},
+    tri: {m: {'#4fae7a': '#5a8fc8', '#5fbe8a': '#74a8dc', '#2f7f58': '#3a6696', '#ff9f43': '#8a5ad0'}, add(K, t, o, part){ if (part) return; const b = kStep(o); K.disc(15, -33 + b, 0, 8.6, 5.4, '#ff9f6a', 0, {ro: .5}); K.disc(15.6, -33 + b, -1, 6.6, 5.2, '#5a8fc8', 0, {ro: .5}); for (let i = 0; i < 6; i++) { const a = 1.9 + i*.62; K.ball(15 + Math.cos(a)*8.6, -33 + b + Math.sin(a)*8.6, -4, 1.4, '#fff2d0'); } K.ell(21, -31 + b, -1, 6.4, 5, 5, 0, '#5a8fc8', 0, {ro: .5}); K.eye(22, -32.6 + b, -6, 1.5); for (const z of [2.6, -3.4]) K.cap(22, -35 + b, z, 33, -42 + b, z*1.3, 1.6, .3, '#fff2d0', 10, kSH); K.cap(31, -32 + b, 0, 35, -37 + b, 0, 1.4, .3, '#fff2d0', 10, kSH); },
+      nadd(K, t){ const b = Math.sin(now*.012)*3; for (const s of [-1, 1]) K.cap(s*11, -44 + b, 30, s*20, -76 + b, 44, 4.4, .8, '#fff2d0', 10, kSH); K.cap(0, -46 + b, 40, 0, -60 + b, 46, 3.6, .8, '#fff2d0', 10, kSH); for (let i = 0; i < 7; i++) { const a = Math.PI + i*Math.PI/6; K.ball(Math.cos(a)*30, -24 + b + Math.sin(a)*18, 10, 4, '#fff2d0'); } }},
+    bone: {m: {'#4fae7a': '#3a3450', '#5fbe8a': '#efe9dc', '#2f7f58': '#26213a', '#ffe9b0': '#3a3450', '#ff9f43': '#efe9dc'}, add(K, t, o, part){ const b = kStep(o); if (part) { for (let i = 0; i < 5; i++) K.cap(-9 + i*4, -21 + b, -6.6, -10 + i*4, -11 + b, -7.4, .8, .6, '#efe9dc'); K.cap(-13, -21 + b, -5, 10, -20 + b, -6, 1, 1, '#efe9dc'); return; } K.ell(20, -31 + b, -.6, 6.8, 5.2, 5, 0, '#efe9dc'); K.ell(26, -29.6 + b, -.6, 6.8, 3, 4, .06, '#efe9dc'); K.ball(21, -32.4 + b, -5, 2, '#26213a'); K.ball(21.2, -32.4 + b, -6.4, .9, '#ff5a4e', 7, kEM); for (let i = 0; i < 4; i++) K.box(24 + i*2.2, -26.8 + b, -4.4, .7, 1, .3, .1, 0, '#ffffff'); }},
+    gold: {m: {'#4fae7a': kGold[0], '#5fbe8a': kGold[0], '#2f7f58': kGold[1], '#ffe9b0': kGold[2], '#ff9f43': kGold[1]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-8, -20, -8], [8, -16, -8], [22, -36, -6]]); }}
+  },
+  race: {
+    blue: {m: {'#e8202a': '#1f6fe8', '#ffffff': '#ffd23f', '#ffd23f': '#ffffff'}, add(K, t, o, part){ if (part) K.poly([[1, -8.4], [5, -8.4], [2.6, -6], [6, -6], [-2, -2.4], [.6, -5.2], [-2, -5.2]], -6.7, -6.2, .1, '#ffd23f', 7, kE2); }},
+    police: {m: {'#e8202a': '#f4f7fc', '#2a2a33': '#22304a', '#ffffff': '#22304a'}, add(K, t, o, part){ const n = Math.floor(t/160) & 1; if (part) { K.box(-3, -5, -6.3, 8, 1.2, .3, .2, 0, '#22304a'); return; } K.box(-9, -17.6, 0, 3.6, .8, 4, .3, 0, '#3a3f4e', 1); K.box(-10.8, -19.4, 0, 1.7, 1.2, 3.6, .6, 0, n ? '#ff3a3a' : '#7a1a24', 7, n ? kEM : kE2); K.box(-7.2, -19.4, 0, 1.7, 1.2, 3.6, .6, 0, n ? '#1a347a' : '#3a8aff', 7, n ? kE2 : kEM); }, nadd(K, t){ const n = Math.floor(t/160) & 1; for (const s of [-1, 1]) K.box(s*14, -16, 4, 8, 4, 4, 2, 0, (s > 0) === !!n ? '#ff3a3a' : '#3a8aff', 7, kEM); }},
+    gold: {m: {'#e8202a': kGold[0], '#2a2a33': kGold[1], '#ffffff': kGold[2], '#ffd23f': kGold[2]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-10, -9, -8], [4, -6, -8], [16, -4, -8]]); }},
+    neon: {m: {'#e8202a': ['#1a1430', 0, {ro: .1}], '#2a2a33': ['#ff3df2', 7, kE2], '#ffffff': ['#3df6ff', 7, kEM], '#ffd23f': ['R', 7, kEM], '#46a8ff': '#ff3df2'}, add(K, t, o, part){ if (part) { K.cap(-14, -2, -8.6, 18, -2, -8.6, .5, .5, '#3df6ff', 7, kEM); return; } K.cap(-7, -9.9, -4.8, 6, -8, -4.8, .5, .5, '#3df6ff', 7, kEM); K.cap(6, -8, -4.8, 22, -3.8, -4.8, .5, .5, '#3df6ff', 7, kEM); }, nadd(K){ for (const s of [-1, 1]) K.cap(s*22, 6, -8, s*8, -38, 32, 1.4, 1, '#3df6ff', 7, kEM); }}
+  },
+  carpet: {
+    night: {m: {'#8a2f9a': '#1f2f7a', '#d0489a': '#2f4ab0', '#46c8c0': '#24398e', '#ff9fe0': '#8fd8ff'}, add(K, t, o, part){ if (part) return; for (let i = 0; i < 5; i++) K.star(-16 + i*8, -5.4 + Math.sin(t*.007 - (1.7 + i*1.8)*.62)*1.7, -6, -5, 1.5, '#ffe9a8', 7, kE2); }},
+    tiger: {m: {'#8a2f9a': '#f2992a', '#d0489a': '#2a2a33', '#46c8c0': '#ffb347', '#ffcf3f': '#fff2dc'}, add(K, t, o, part){ if (part) return; const y = -6.6 + Math.sin(t*.007 - 6.6)*1.7; for (const z of [3.4, -3.4]) { K.ball(26, y - 5, z, 2, '#f2992a', 8); K.ball(26.4, y - 5, z - .6, 1.1, '#ffb0b8', 8); } K.ball(29, y - 1, 0, 5.4, '#f2992a', 8); K.ell(33, y + .8, 0, 2.8, 2.2, 3.4, 0, '#fff2dc', 8); K.ball(35.4, y - .4, 0, 1, '#ff7f8a'); K.eye(31, y - 2.6, -4.6, 1.1); for (const x of [26.4, 28.6]) K.cap(x, y - 5.6, -3, x + .4, y - 2.6, -5, .5, .3, '#2a2a33'); const q = -3 + Math.sin(t*.007)*1.7; for (let i = 0; i < 6; i++) K.ball(-26 - i*2.2, q - i*i*.28 + Math.sin(t*.008 + i)*.8, 0, 1.7, i % 2 ? '#2a2a33' : '#f2992a', 8); },
+      nadd(K, t){ const w = Math.sin(t*.005 - 2.4)*3; for (const s of [-1, 1]) { K.ball(s*13, -46 + w, 40, 6, '#f2992a', 8); K.ball(s*13, -46 + w, 36, 3.4, '#ffb0b8', 8); } K.ell(0, -36 + w, 38, 20, 14, 12, 0, '#f2992a', 8); for (const x of [-6, 0, 6]) K.cap(x, -48 + w, 28, x*.8, -40 + w, 25, 1.4, .8, '#2a2a33'); }},
+    gold: {m: {'#8a2f9a': kGold[1], '#d0489a': kGold[0], '#46c8c0': kGold[2], '#ff9fe0': '#ffe07a'}, add(K, t, o, part){ if (part) kGlint(K, t, [[-14, -6, -11], [2, -5, -11], [16, -6, -11]]); }},
+    rainbow: {m: {'#d0489a': 'R', '#46c8c0': 'R', '#8a2f9a': '#ffffff', '#ff9fe0': 'R', '#ffd23f': 'R'}}
+  },
+  raft: {
+    banana: {m: {'#ff7a1a': '#ffd93a', '#e8602a': '#f2bf1f', '#ffd23f': '#fff0a0', '#3a3f4e': '#c98f1a'}, add(K, t, o, part){ if (part) return; const w = o.ug ? 0 : Math.sin(t*.009); K.cap(18, -7 + w, 0, 26, -14 + w, 0, 3.6, 1.8, '#ffd93a', 0, kSH); K.cap(26, -14 + w, 0, 28, -17 + w, 0, 1.4, 1.2, '#7a5230', 5); K.cap(-17, -5 + w, 0, -25, -11 + w, 0, 3.6, 1.6, '#ffd93a', 0, kSH); K.ball(-25.6, -11.6 + w, 0, 1.5, '#7a5230', 5); }, nadd(K, t){ const w = Math.sin(t*.006)*3; K.cap(0, -28 + w, 28, 0, -52 + w, 36, 11, 5, '#ffd93a', 0, kSH); K.cap(0, -52 + w, 36, 0, -61 + w, 38, 4, 3.2, '#7a5230', 5); }},
+    duck: {m: {'#ff7a1a': '#ffd23f', '#e8602a': '#ffc21f', '#ffd23f': '#ffffff'}, add(K, t, o, part){ if (part) return; const w = o.ug ? 0 : Math.sin(t*.009); K.cap(17, -7 + w, 0, 20, -16 + w, 0, 4.4, 4, '#ffd23f', 0, kSH); K.ball(21, -20 + w, 0, 6, '#ffd23f', 0, kSH); K.ell(28, -19 + w, 0, 4, 1.7, 3, 0, '#ff8a1f', 0, kSH); K.eye(23, -21.6 + w, -5, 1.2); K.poly([[-16, -8 + w], [-26, -15 + w], [-20, -4 + w]], -3, 3, 1, '#ffd23f', 0, kSH); }, nadd(K, t){ const w = Math.sin(t*.006)*3; K.ball(0, -44 + w, 30, 17, '#ffd23f', 0, kSH); for (let i = -1; i < 2; i++) K.cap(i*3, -59 + w, 30, i*7, -68 + w, 28, 2, .8, '#ffd23f'); }},
+    croc: {m: {'#ff7a1a': '#4a9a4f', '#e8602a': '#3a7f42', '#ffd23f': '#8fd06a'}, add(K, t, o, part){ if (part) return; const w = o.ug ? 0 : Math.sin(t*.009), j = Math.abs(Math.sin(t*.005))*3; K.ell(27, -5 + w, 0, 10, 1.8, 4.4, .04, '#3a7f42', 0, {ro: .4}); K.ell(27, -8.4 + w - j*.6, 0, 10.6, 2.4, 4.8, -.06 - j*.04, '#4a9a4f', 0, {ro: .4}); for (let i = 0; i < 5; i++) K.poly([[21 + i*3, -7.4 + w - j*.5], [23 + i*3, -7.4 + w - j*.5], [22 + i*3, -5.2 + w - j*.4]], -4.6, -4.1, .1, '#ffffff'); K.ball(20, -12 + w, -3, 2.6, '#8fd06a'); K.eye(20.6, -12.4 + w, -5, 1.4, 0, '#22222c'); for (let i = 0; i < 4; i++) K.poly([[-14 - i*4, -8 + w + i], [-16 - i*4, -13 + w + i], [-18 - i*4, -7 + w + i]], -.6, .6, .2, '#3a7f42'); }, nadd(K, t){ const w = Math.sin(t*.006)*3; K.ell(0, -38 + w, 40, 17, 9, 24, 0, '#4a9a4f', 0, {ro: .4}); for (const s of [-1, 1]) { K.ball(s*13, -44 + w, 22, 7, '#8fd06a'); K.ball(s*13, -46 + w, 17, 3, '#22222c'); K.ball(s*6, -48 + w, 56, 2.4, '#2f6a38'); } }},
+    gold: {m: {'#ff7a1a': kGold[0], '#e8602a': kGold[1], '#ffd23f': kGold[2], '#8a5a2e': kGold[1]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-12, -7, -13], [2, -6, -13], [14, -8, -12]]); }}
+  },
+  broom: {
+    sakura: {m: {'#e0a03a': '#ffa8cc', '#c8862a': '#ff82b4', '#8a2f4a': '#4aa060', '#b06bff': '#ff9fc8', '#7dff8a': '#ffd9e8', '#ffb84a': '#ffb0d0'}, add(K, t, o, part){ if (!part) for (let i = 0; i < 4; i++) kPetal(K, -30 + i*5, -6 + (i % 2)*6, -5, 1.8); }},
+    vac: {ride(K, t, o, part){ if (part) return; const j = Math.sin(t*.04)*.4; for (let i = 0; i < 6; i++) { const k = 1 - (t*.0016 + i/6) % 1; K.ball(32 + k*16, 1 + Math.sin(i*2.1)*7*k, 0, .4 + (i % 3)*.4, ['#c9b8a8', '#b06bff', '#ffd23f'][i % 3], 0, {em: .2}); }
+        K.cap(-13, -6 + j, 0, -5, -6 + j, 0, 7, 6.4, '#e8303a', 0, kSH); K.disc(-13, -1 + j, -6.4, 3.6, 1.2, '#2a2a33'); K.disc(-13, -1 + j, -7.4, 1.6, .8, '#c9ced8', 1); K.disc(-6, -8 + j, -6.4, 2.8, .8, '#7ae0ff', 6, {ro: .1}); K.cap(-20, -8 + j, 0, -26, -9 + j, 0, 1.4, 1, '#2a2a33'); if (o.mode !== 'win') kFlame(K, -25, -9, 9, t, '#b06bff', '#ffe9ff'); K.cap(-1, -5, 0, 8, -4, 0, 2.2, 1.8, '#3a3f4e'); K.cap(8, -4, 0, 24, -3, 0, 1.5, 1.5, '#c9ced8', 1, kSH); K.poly([[23, -5], [28, -6], [32, 1], [30, 3], [23, 0]], -6, 6, .8, '#e8303a', 0, kSH); },
+      nose(K, t){ K.cap(0, 20, -4, 0, -34, 36, 7, 6, '#c9ced8', 1, kSH); K.poly([[-34, -34], [-22, -48], [22, -48], [34, -34]], 34, 46, 3, '#e8303a', 0, kSH); K.box(0, -6, 10, 11, 8, 10, 3, 0, '#e8303a', 0, kSH); K.ball(0, -10, -1, 3, Math.floor(t/300) % 2 ? '#7dff8a' : '#ffd23f', 7, kEM); }},
+    dark: {m: {'#7a5230': '#241a34', '#e0a03a': '#5a2f8a', '#c8862a': '#3a1f60', '#8a2f4a': ['#c56bff', 7, kE2], '#ffb84a': ['#c56bff', 7, kEM], '#ffd23f': '#8a4af0', '#7dff8a': '#ff5a8a'}, add(K, t, o, part){ if (part) return; const f = Math.sin(t*.012)*5; for (const s of [6, -6]) K.poly([[-2, -5], [-12, -18 + f], [-15, -12 + f*.6], [-20, -13 + f*.7], [-20, -7 + f*.3], [-12, -4]], s - .2, s + .2, .1, '#3a1f60', 8); }},
+    gold: {m: {'#7a5230': kGold[1], '#e0a03a': kGold[0], '#c8862a': kGold[1], '#8a2f4a': kGold[2], '#b06bff': '#ffe07a', '#7dff8a': '#fff6c8'}, add(K, t, o, part){ if (part) kGlint(K, t, [[-22, -8, -5], [4, -5, -3], [18, -6, -3]]); }}
+  },
+  mech: {
+    red: {m: {'#2f6bd8': '#e02a34', '#e8303a': '#ffcf1f', '#c0202a': '#d9a012', '#ffcf1f': '#ffffff'}},
+    panda: {m: {'#2f6bd8': '#ffffff', '#e8303a': '#22222c', '#f0f3fa': '#2a2a36', '#c0202a': '#17121f', '#5a6070': '#4a4a58'}, add(K, t, o, part){ if (part) return; for (const z of [5, -5]) K.ball(-4, -30, z, 3, '#22222c', 8); for (const s of [-1, 1]) { K.ell(4.4 + s*2.2, -23.4, -8, 1.7, 2.1, .6, s*.3, '#22222c'); K.ball(4.6 + s*2.2, -23.8, -8.8, .7, '#ffffff'); } K.ell(4.6, -20.4, -8, 1, .7, .5, 0, '#22222c'); }},
+    dark: {m: {'#2f6bd8': ['#2a2540', 1, {ro: .25}], '#f0f3fa': ['#4a4468', 1, {ro: .25}], '#e8303a': ['#c56bff', 7, kE2], '#c0202a': '#8a3ad0', '#ffcf1f': ['#ff3df2', 7, kEM], '#46a8ff': '#c56bff'}, add(K, t, o, part){ if (part) return; for (const s of [-1, 1]) K.poly([[-6, -28], [-15, -39], [-25, -50], [-15, -26]], s*7 - .4, s*7 + .4, .2, '#4a4468', 1); }},
+    gold: {m: {'#2f6bd8': kGold[0], '#f0f3fa': kGold[2], '#e8303a': kGold[1], '#c0202a': kGold[1], '#ffcf1f': ['#ff5a4e', 7, kE2]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-4, -26, -10], [14, -22, -14], [4, -8, -10]]); }}
+  },
+  bug: {
+    yellow: {m: {'#e8202a': '#ffc21f'}},
+    bee: {m: {'#e8202a': '#ffc21f'}, add(K, t, o, part){ if (part) return; for (const [x, r] of [[-8.6, 7], [-2, 8.2], [4.8, 7.6]]) K.ell(x, -8, -.4, 2, r, 10.9*r/8.3, 0, '#2a2018', 8); K.cap(-15, -7, 0, -21, -6, 0, 1.6, .2, '#2a2018'); K.ell(-1, -13.4, -1, 5, 1.6, 6, 0, '#fff2c0', 8); }, nadd(K){ for (const x of [-40, -16, 16, 40]) K.ell(x, 2 + Math.abs(x)*.16, -17, 5, 24, 4, -x*.006, '#2a2018', 8); }},
+    beetle: {m: {'#e8202a': ['#6a3518', 0, {ro: .12}], '#22222c': '#4a2410', '#ffcf3f': '#8a4a20'}, add(K, t, o, part){ if (part) return; K.cap(18, -11, 0, 30, -17, 0, 2, 1.4, '#4a2410', 0, kSH); for (const z of [3.4, -3.4]) K.cap(30, -17, 0, 35, -22, z, 1.3, .7, '#4a2410', 0, kSH); K.cap(12, -14, 0, 18, -20, 0, 1.6, .7, '#4a2410', 0, kSH); }, nadd(K){ K.cap(0, -30, 20, 0, -62, 40, 6, 4, '#4a2410', 0, kSH); for (const s of [-1, 1]) K.cap(0, -62, 40, s*14, -76, 44, 4, 1.6, '#4a2410', 0, kSH); }},
+    jewel: {m: {'#e8202a': ['R', 1, {ro: .12}], '#22222c': ['#1f5a4a', 1, {ro: .2}], '#ffcf3f': '#7dffd0'}, add(K, t, o, part){ if (part) kGlint(K, t, [[-9, -13, -9], [2, -12, -10], [9, -7, -9]]); }}
+  },
+  moto: {
+    flame: {m: {'#17a0e8': '#e8302a', '#ffffff': '#ffd23f', '#e8202a': '#2a2a33'}, add(K, t, o, part){ if (part) return; for (let i = 0; i < 3; i++) K.poly([[7 - i*5, -13.4], [1 - i*5, -13.8 + i*.4], [4 - i*5, -10.4]], -3.6, -3, .1, i % 2 ? '#ffd23f' : '#ff9f1f'); }},
+    police: {m: {'#17a0e8': '#f4f7fc', '#ffcf3f': ['#c9ced8', 1], '#c9a01f': ['#8a90a4', 1], '#e8202a': '#1f5fd0'}, add(K, t, o, part){ if (part) return; const n = Math.floor(t/150) & 1; K.box(-17, -13, -3.4, 4, 3, 1.4, .8, 0, '#f4f7fc', 0, kSH); K.box(-17, -13, -5, 4, .7, .2, .1, 0, '#1f5fd0'); K.cap(-20, -17, 0, -22, -27, 0, .6, .6, '#8a90a4', 1); K.ball(-22, -28.6, 0, 2, n ? '#ff3a3a' : '#7a1a24', 7, n ? kEM : kE2); K.ball(11, -21, -3, 1.7, n ? '#7a1a24' : '#ff3a3a', 7, n ? kE2 : kEM); K.poly([[8, -21], [14, -29], [15, -28], [12, -19]], -4, 4, .3, '#bfe9ff', 6, {ro: .08}); }, nadd(K, t){ const n = Math.floor(t/150) & 1; for (const s of [-1, 1]) K.ball(s*26, -36, 6, 5, (s > 0) === !!n ? '#ff3a3a' : '#7a1a24', 7, kEM); }},
+    gold: {m: {'#17a0e8': kGold[0], '#ffffff': kGold[2], '#5a6070': kGold[1], '#d5dae6': kGold[2], '#c9ced8': kGold[2]}, add(K, t, o, part){ if (part) kGlint(K, t, [[-12, -14, -5], [2, -14, -5], [12, -17, -5]]); }},
+    cyber: {m: {'#17a0e8': ['#1a1430', 0, {ro: .1}], '#ffffff': ['#2a2148', 0, {ro: .1}], '#ffcf3f': ['#3df6ff', 7, kEM], '#c9a01f': ['#3df6ff', 7, kEM], '#5a6070': '#2a2148', '#e8202a': ['#ff3df2', 7, kEM]}, add(K, t, o, part){ if (part) return; for (const x of [-13, 14]) for (let i = 0; i < 10; i++) { const a = i*.628, b = a + .628; K.cap(x + Math.cos(a)*5.2, -6 + Math.sin(a)*5.2, -2, x + Math.cos(b)*5.2, -6 + Math.sin(b)*5.2, -2, .6, .6, x < 0 ? '#ff3df2' : '#3df6ff', 7, kEM); } K.cap(-20, -16, -3, 6, -14.6, -3.4, .5, .5, '#ff3df2', 7, kEM); if (o.mode !== 'win') K.cap(-20, -7, 0, -46, -7 + Math.sin(t*.01), 0, 1, .1, '#ff3df2', 7, kEM); }}
+  },
+  candy: {
+    choco: {m: {'#ff5fae': '#6a3a1e', '#ff8cc6': '#8a5230', '#ff7bc0': '#4a2412', '#ff9fd0': '#7a4626', '#ff5a8a': '#8a5230', '#e8202a': '#ffcf3f'}},
+    matcha: {m: {'#ff5fae': '#8fb84a', '#ff8cc6': '#b4d47a', '#ff7bc0': '#7aa63a', '#ff9fd0': '#a4c868', '#ff5a8a': '#8fb84a', '#a0642f': '#5a3a24'}},
+    soda: {m: {'#ff5fae': ['#3ac4e8', 6, {ro: .1}], '#ff8cc6': '#8fe6fa', '#ff7bc0': '#46b8f0', '#ff9fd0': '#6ad6f4', '#ff5a8a': '#3ac4e8', '#f6ece0': '#e6fbff'}, add(K, t, o, part){ if (part) for (let i = 0; i < 6; i++) { const k = (t*.0012 + i/6) % 1; K.ball(-12 + i*4.6, -5 - k*18, -8, 1.3*(1 - k) + .2, '#ffffff', 6, {ro: .05, em: .3}); } }},
+    rainbow: {m: {'#ff5fae': 'R', '#ff8cc6': '#ffffff', '#ff7bc0': 'R', '#ff9fd0': 'R', '#ff5a8a': 'R'}, add(K, t, o, part){ if (part) kGlint(K, t, [[-10, -12, -8], [2, -10, -8], [13, -14, -7]]); }}
+  },
+  time: {
+    steam: {m: {'#8a6ae8': ['#a8622a', 1, {ro: .35}], '#46e8ff': '#ffb84a', '#a05aff': '#ff8a3a', '#ff6bcb': '#ff8a3a'}, add(K, t, o, part){ if (part) { for (let i = 0; i < 2; i++) { const a = t*.002*(i ? -1 : 1), x = -5 + i*7; for (let j = 0; j < 6; j++) K.ball(x + Math.cos(a + j*1.047)*3.2, -7 + Math.sin(a + j*1.047)*3.2, -8, .9, '#d9a040', 1); K.disc(x, -7, -8, 2.8, .7, '#d9a040', 1); K.disc(x, -7, -8.8, 1, .4, '#6a3a1a', 1); } return; } K.cyl(8, -14, 3, 1.8, 5, 1.3, '#6a3a1a', 1); for (let i = 0; i < 3; i++) { const k = (t*.001 + i/3) % 1; c.globalAlpha = (1 - k)*.6; c.fillStyle = '#f4eee4'; circ(8 - k*26, -21 - k*12, 1.8 + k*4); } c.globalAlpha = 1; }},
+    ice: {m: {'#8a6ae8': ['#8fdcff', 6, {ro: .08}], '#ffcf3f': ['#e8fbff', 6, {ro: .08}], '#a05aff': '#5ad0ff', '#ff6bcb': '#ffffff'}, add(K, t, o, part){ if (part) for (let i = 0; i < 5; i++) K.cyl(-12 + i*5.6, 1.4 + (i % 2)*.8, -7, 1, 2.6 + (i % 2), .05, '#d8f4ff', 6, {rot: Math.PI, ro: .08}); }},
+    dark: {m: {'#8a6ae8': ['#241a34', 1, {ro: .2}], '#ffcf3f': ['#ff3a6a', 7, kE2], '#fff8e4': '#17121f', '#2a2050': ['#ff8aa8', 7, kE2], '#a05aff': '#ff2a5a', '#46e8ff': '#ff3a6a'}},
+    gold: {m: {'#8a6ae8': kGold[0], '#ffcf3f': kGold[2], '#a05aff': '#ffb020'}, add(K, t, o, part){ if (part) kGlint(K, t, [[-9, -9, -9], [4, -8, -9], [16, -7, -8]]); }}
+  }
+};
+function kPetal(K, x, y, z, r){ for (let j = 0; j < 5; j++) { const a = j*1.257 - 1.57; K.ell(x + Math.cos(a)*r*.62, y + Math.sin(a)*r*.62, z, r*.6, r*.42, .3, a, '#ffe3ef', 8); } K.ball(x, y, z - .3, r*.28, '#ffcf3f'); }
+const kStep = o => o.ug || o.mode === 'win' ? 0 : -Math.abs(Math.sin((o.x || 0)/13))*2;   // the bounce of the running dinosaur
+/* a coat of paint over the kit: same shapes, other colours */
+const KD = {raw: K2, m: null, yaw(a, px){ KD.raw.yaw(a, px); return KD; }, eye(...a){ KD.raw.eye(...a); return KD; }, on(K, m){ KD.raw = K; KD.m = m; return KD; }};
+for (const [f, i] of [['ell', 7], ['ball', 4], ['cap', 8], ['box', 8], ['cyl', 6], ['disc', 5], ['poly', 4], ['star', 5]]) KD[f] = (...a) => {
+  const q = KD.m[a[i]]; if (q) { const [col, mat, o] = Array.isArray(q) ? q : [q]; a[i] = col === 'R' ? hsl2hex((typeof a[0] === 'number' ? a[0] : a[0][0][0])*5 + now*.09, 88, 62) : col; if (mat != null) a[i + 1] = mat; if (o) a[i + 2] = {...a[i + 2], ...o}; } KD.raw[f](...a); return KD; };
+const rkSkin = (k, look) => { return RS[k] && look && RS[k][look[k]] || null; };
+const rkKit = sk => sk && sk.m ? KD.on(kit(), sk.m) : kit();
+
 /* ranking / race reward money (defined early: the wallet uses it at startup) */
 const WR_COINS = {g: 5000, s: 2500, b: 1000};
 const wkNum = wk => { const [y, m, d] = String(wk).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d)/(7*864e5)); };
@@ -5239,17 +5409,17 @@ function ui(){
 }
 /* ---------- shop ---------- */
 const pv = $('pv'), pctx = pv.getContext('2d');
-let shopCat = 'color', trial = null;
+let shopCat = 'color', trial = null, shopSeen = 0;   // the first look into the shop starts at the newest shelf
 const owned = (cat, id) => id === 'none' || (worldItem(cat, id) ? (typeof wclrN === 'function' && wclrN(worldItem(cat, id)[0]) >= worldItem(cat, id)[1]) : false) || (wrItem(cat, id) ? (typeof wrCount === 'function' && wrCount(wrItem(cat, id)[0]) >= wrItem(cat, id)[1]) : false) || (achItem(cat, id) ? (bank.ach || []).includes(achItem(cat, id)) : false) || (refNeed(cat, id) ? (bank.refCount || 0) >= refNeed(cat, id) : false) || (cat === 'color' && id === 'comp' ? (typeof compN === 'function' && compN() >= 1) : cat === 'champ' && id === 'champ' ? champW() >= 1 : awardNeed(cat, id) ? (bank.vsAwards || 0) >= awardNeed(cat, id) : bank.owned.includes(cat + ':' + id));
 /* a small picture of the hero wearing one item (drawn once, then reused) */
 const thumbs = new Map();
-const VEH = {snow: 'snow', sky: 'sky', surf: 'wave', sub: 'sea'};   // shop shelf -> course it is used on
+const VEH = {snow: 'snow', sky: 'sky', surf: 'wave', sub: 'sea'}; for (const k in SHOP) if (SHOP[k].course) VEH[k] = k;   // shop shelf -> course it is used on
 function shopThumb(cat, id){
   const col = bank.eq.color || 'orange', key = [cat, id, cat === 'color' ? '' : col, cat === 'champ' ? champW() + ':' + (bank.vsAwards || 0) : ''].join('|');
   if (thumbs.has(key)) return thumbs.get(key);
   const cvT = document.createElement('canvas'); cvT.width = cvT.height = 112;
   const look = lookOf({color: col, [cat]: id}, Math.max(1, champW()), bank.vsAwards || 0), t0 = 1000, n0 = now, g0 = glowScale, c0 = c;
-  const [z, x, y] = {head: [5, 10, 41], face: [6.6, 7, 36], color: [3.4, 16, 31], ride: [2.35, 24, 38], trail: [2.3, 36, 40], back: [2.9, 22, 34], hand: [2.75, 15, 34], pet: [6, 9.5, 10], snow: [2.9, 19, 34], surf: [2.7, 21, 36], sky: [1.62, 38, 58], sub: [2.3, 26, 36], champ: [2.7, 20, 34]}[cat] || [3, 18, 32];
+  const [z, x, y] = {head: [5, 10, 41], face: [6.6, 7, 36], color: [3.4, 16, 31], ride: [2.35, 24, 38], trail: [2.3, 36, 40], back: [2.9, 22, 34], hand: [2.75, 15, 34], pet: [6, 9.5, 10], snow: [2.9, 19, 34], surf: [2.7, 21, 36], sky: [1.62, 38, 58], sub: [2.3, 26, 36], champ: [2.7, 20, 34], rocket: [2.3, 24, 38], train: [2.05, 25, 44], kite: [1.6, 31, 48], dino: [1.52, 38, 61], mech: [2, 27, 50], bug: [2.2, 25, 38], broom: [1.85, 30, 41], time: [1.95, 32, 42], candy: [2.1, 26, 44], raft: [1.8, 29, 43], carpet: [1.7, 30, 45], moto: [2.4, 24, 38], race: [2.4, 22, 34]}[cat] || [3, 18, 32];
   try {
     c = cvT.getContext('2d'); glowScale = z; now = t0; c.setTransform(z, 0, 0, z, 0, 0);
     const o = {mode: cat === 'trail' ? 'run' : 'idle', ph: 1, t: t0, face: 1, flip: 0, vy: 0};
@@ -5263,12 +5433,12 @@ function shopThumb(cat, id){
 function shopRender(){
   const wl = wallet();
   $('sbal').textContent = num(wl);
-  $('stabs').innerHTML = Object.keys(SHOP).map(k => `<button data-cat="${k}" class="${k === shopCat ? 'on' : ''}">${SHOP[k].name}</button>`).join('');
+  $('stabs').innerHTML = shelves().map(k => `<button data-cat="${k}" class="${k === shopCat ? 'on' : ''}">${shelfNew(k) ? '✨' : ''}${SHOP[k].name}</button>`).join('');
   { const on = $('stabs').querySelector('.on'); if (on) $('stabs').scrollLeft = on.offsetLeft - ($('stabs').clientWidth - on.offsetWidth)/2; }
   const have = Object.keys(SHOP).reduce((a, k) => a + (SHOP[k].special ? 0 : SHOP[k].items.filter(i => !isBonus(k, i[0]) && owned(k, i[0])).length), 0);
-  $('scomp').textContent = `コンプリート ${have} / ${ALL_ITEMS}`;
+  $('scomp').textContent = `コンプリート ${have} / ${allItems()}`;
   $('scat').textContent = `${SHOP[shopCat].name}：${SHOP[shopCat].items.filter(i => owned(shopCat, i[0])).length} / ${SHOP[shopCat].items.length}`;
-  const fresh1 = i => NEW2.has(shopCat + ':' + i[0]), its = SHOP[shopCat].items;
+  const fresh1 = i => shelfNew(shopCat) && i[0] !== 'none', its = SHOP[shopCat].items;
   $('sitems').innerHTML = [its[0], ...its.slice(1).filter(fresh1), ...its.slice(1).filter(i => !fresh1(i))].map(it => {
     const [id, name] = it;
     const tag = (bank.eq[shopCat] || 'none') === id ? '<em class="own">装備中</em>' : owned(shopCat, id) ? '<em class="own">持っている</em>' : worldItem(shopCat, id) ? `<em>W${worldItem(shopCat, id)[0]}を${worldItem(shopCat, id)[1]}回クリアで解放</em>` : shopCat === 'color' && id === 'comp' ? '<em>16コンプリートで解放</em>' : shopCat === 'champ' && id === 'champ' ? '<em>全クリで解放</em>' : awardNeed(shopCat, id) ? `<em>🎖参加賞${awardNeed(shopCat, id)}回で解放</em>` : refNeed(shopCat, id) ? `<em>💌招待${refNeed(shopCat, id)}人で解放</em>` : achItem(shopCat, id) ? `<em>🏅実績で解放</em>` : wrItem(shopCat, id) ? `<em>🏆週間ランキングで解放</em>` : `<em>${num(it.price)} コイン</em>`;
@@ -5288,7 +5458,7 @@ function shopRender(){
   else if (wl >= it.price) { a.textContent = `${num(it.price)} コインで買って装備する`; a.disabled = false; }
   else { a.textContent = `コインが足りません（あと ${num(it.price - wl)}）`; a.disabled = true; }
 }
-$('shopb').onclick = () => { trial = {...lookOf(bank.eq)}; $('shop').hidden = false; shopRender(); };
+$('shopb').onclick = () => { trial = {...lookOf(bank.eq)}; if (!shopSeen) { shopSeen = 1; shopCat = shelves().find(shelfNew) || shopCat; } $('shop').hidden = false; shopRender(); };
 $('shx').onclick = () => { $('shop').hidden = true; ui(); };
 $('shop').onclick = e => { if (e.target.id === 'shop') $('shx').onclick(); };
 $('stabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { shopCat = b.dataset.cat; shopRender(); } };
@@ -5314,11 +5484,14 @@ function drawPreview(){
     c.fillStyle = g; c.fillRect(0, 0, vw, 72);
     const off = (sec*V) % 16;
     if (VEH[shopCat]) { // ride it on its own course
-      const k = VEH[shopCat], lk = lookOf(trial || bank.eq, champW(), bank.vsAwards || 0), yy = q => k === 'snow' ? 52 + Math.sin(q*.02)*5 : k === 'wave' ? 52 + Math.sin(q*.03 - sec)*4 : 46 + Math.sin(sec*1.8)*4, wx = sec*(k === 'sea' ? 50 : 110);
+      const k = VEH[shopCat], lk = lookOf(trial || bank.eq, champW(), bank.vsAwards || 0), yy = q => k === 'snow' ? 52 + Math.sin(q*.02)*5 : k === 'wave' ? 52 + Math.sin(q*.03 - sec)*4 : RK[k] && !RK[k].hover ? 58 : (RK[k] ? 50 : 46) + Math.sin(sec*1.8)*4, wx = sec*(k === 'sea' ? 50 : 110);
       if (k === 'sea') { const g2 = c.createLinearGradient(0, 0, 0, 72); g2.addColorStop(0, '#35b4f0'); g2.addColorStop(1, '#0d4f96'); c.fillStyle = g2; c.fillRect(0, 0, vw, 72); for (let i = 0; i < 9; i++) { const u = (sec*.25 + hash(i)) % 1; airBubble((hash(i*3)*vw - wx*.3 % vw + vw) % vw, 72 - u*74, 1 + hash(i)*1.4); } c.fillStyle = '#e9d3a0'; c.beginPath(); c.moveTo(0, 72); for (let q = 0; q <= vw + 6; q += 6) c.lineTo(q, 66 + Math.sin((q + wx)*.05)*2); c.lineTo(vw, 72); c.fill(); }
       else if (k === 'sky') { for (let i = 0; i < 5; i++) bigCloud(((i*70 - wx*.8) % (vw + 120) + vw + 120) % (vw + 120) - 60, 14 + (i*29) % 54, 40, '#ffffff', '#d4e4f5'); }
+      else if (RK[k]) { const rk = RK[k], sky = (rk.pal[0].sky || ['#5cb8ff', '#cdeeff']), g2 = c.createLinearGradient(0, 0, 0, 72); g2.addColorStop(0, sky[0]); g2.addColorStop(1, sky[1]); c.fillStyle = g2; c.fillRect(0, 0, vw, 72);
+        for (let i = 0; i < 16; i++) { const px = ((hash(i*7)*vw*1.4 - wx*(.2 + hash(i)*.5)) % (vw + 20) + vw + 20) % (vw + 20) - 10; c.fillStyle = rk.hover || rk.rail ? '#ffffff' : 'rgba(255,255,255,.35)'; c.globalAlpha = .25 + hash(i*3)*.5; circ(px, 4 + hash(i*5)*(rk.hover ? 64 : 40), .5 + hash(i*9)*1.1); } c.globalAlpha = 1;
+        if (!rk.hover) { const y = yy(0); if (rk.rail) { c.fillStyle = '#ffcf5a'; c.fillRect(0, y + .8, vw, 1.6); for (let q = -(wx % 14); q < vw; q += 14) c.fillRect(q, y + 2, 1.6, 6); } else { c.fillStyle = rk.fp[0]; c.fillRect(0, y, vw, 40); c.fillStyle = rk.edge || rk.fp[2]; c.fillRect(0, y, vw, 1.4); c.fillStyle = rk.fp[1]; for (let q = -(wx % 26); q < vw; q += 26) c.fillRect(q, y + 6, 12, 2); } } }
       else { c.fillStyle = k === 'snow' ? '#ffffff' : '#1f8fd8'; c.beginPath(); c.moveTo(0, 72); for (let q = 0; q <= vw + 4; q += 4) c.lineTo(q, yy(q + wx)); c.lineTo(vw, 72); c.fill(); c.strokeStyle = k === 'snow' ? '#a9c6e6' : '#ffffff'; c.lineWidth = 1.4; c.beginPath(); for (let q = 0; q <= vw + 4; q += 4) q ? c.lineTo(q, yy(q + wx)) : c.moveTo(q, yy(wx)); c.stroke(); }
-      const tl = k === 'snow' || k === 'wave' ? -Math.atan((yy(x0 + wx + 3) - yy(x0 + wx - 3))/6) : Math.sin(sec*1.8 + 1)*.08; drawHero(x0, yy(x0 + wx), {mode: 'board', board: k, x: wx, t: now, face: 1, tilt: tl, flip: 0, ph: 0, vy: 0}, lk); return;
+      const tl = k === 'snow' || k === 'wave' ? -Math.atan((yy(x0 + wx + 3) - yy(x0 + wx - 3))/6) : RK[k] && !RK[k].hover ? 0 : Math.sin(sec*1.8 + 1)*.08; drawHero(x0, yy(x0 + wx), {mode: 'board', board: k, x: wx, t: now, face: 1, tilt: tl, flip: 0, ph: 0, vy: 0}, lk); return;
     }
     if (shopCat === 'ride') { // vehicles: show them rolling along a rail
       const look = lookOf(trial || bank.eq, champW(), bank.vsAwards || 0), V2 = 110, o2 = (sec*V2) % 10, ry = gy - 6;
@@ -5565,7 +5738,7 @@ const myKey = () => fb.uid;
 let vsPulledAt = 0;
 let myCheer = null;   // the last cheer stamp this player sent ({to, k, at})
 const myEntry = () => ({wk: typeof weekKey === 'function' ? weekKey(st.d) : '', wkms: typeof weekMs === 'function' ? Math.round(weekMs()) : 0, ch: myCheer,n: (fb.name || 'ななし').slice(0, 10), acc: Math.round(st.acc), t0: Math.round(st.t0), run: !!st.run, mult: st.mult || 1, ft: st.ff ? Math.round(st.ff.target) : 0,
-  base: st.base, dr: drCode(st.draw), d: st.d, tot: Math.round(Math.min(dayLen(st)*1000, studyMs()) + (st.lost || 0)), lost: st.lost || 0, ak: typeof atkOut === 'function' ? atkOut() : undefined, ar: typeof myAtkRes !== 'undefined' && myAtkRes && myAtkRes.length ? myAtkRes : undefined, coins: dayCoins(st), night: !!st.night, up: Date.now(), lk: JSON.stringify({eq: bank.eq, w: (typeof allcN === 'function' ? allcN() : 0), a: bank.vsAwards || 0}),
+  base: st.base, dr: drCode(st.draw), d: st.d, tot: Math.round(Math.min(dayLen(st)*1000, studyMs()) + (st.lost || 0)), lost: st.lost || 0, ak: typeof atkOut === 'function' ? atkOut() : undefined, ar: typeof myAtkRes !== 'undefined' && myAtkRes && myAtkRes.length ? myAtkRes : undefined, coins: dayCoins(st), night: !!st.night, up: Date.now(), lk: JSON.stringify({eq: Object.fromEntries(Object.entries(bank.eq).filter(x => x[1] !== 'none')), w: (typeof allcN === 'function' ? allcN() : 0), a: bank.vsAwards || 0}),
   ac: (typeof allcN === 'function' ? allcN() : 0),
   allc: !!st.allAt, comp: !!st.compAt, allcAt: st.allAt || 0, rv: 3,
   rs0: (st.run && !st.ff && !st.night) ? (st.runT0 || st.t0 || 0) : 0});
@@ -7013,7 +7186,8 @@ function showDrop(n){
   $('dropart').textContent = d.art || '🎉';
   $('dropttl').textContent = `アップデート #${n}　${d.title}`;
   $('droptag').textContent = d.tag || '';
-  $('dropdet').innerHTML = (d.details || []).map(x => `<li>${esc(x)}</li>`).join('');
+  const shelf = Object.keys(SHOP).find(k => (d.add || []).includes(SHOP[k].course));
+  $('dropdet').innerHTML = [...(d.details || []), ...(shelf ? [`🎨 ショップに「${SHOP[shelf].name}」のスキンが${SHOP[shelf].items.length - 1}種類！（${SHOP[shelf].items.slice(1).map(i => i[1]).join('・')}）`] : [])].map(x => `<li>${esc(x)}</li>`).join('');
   $('dropdet').hidden = true;
   $('dropmore').hidden = !(d.details && d.details.length);
   $('dropmore').textContent = '詳細をタップ';
