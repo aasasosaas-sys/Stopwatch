@@ -13,7 +13,7 @@ async function page(req, e){
   const r = await Promise.race([net.catch(() => null), new Promise(ok => setTimeout(ok, WAIT, null))]);
   return r && r.ok ? r : kept;
 }
-/* hd.js?v=..., icons: a given address never changes its contents, so the kept copy is always right */
+/* hd.js?v=..., icons, face/ (finding faces, only for the camera mode): a given address never changes its contents, so the kept copy is always right */
 async function file(req, url){
   const box = await caches.open(KEEP), kept = await box.match(req); if (kept) return kept;
   const r = await fetch(req);
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   const q = e.request, url = new URL(q.url), root = new URL(PAGE, self.registration.scope).pathname;
   if (q.method !== 'GET' || url.origin !== self.location.origin) return;
   if (q.mode === 'navigate') { if (url.pathname === root || url.pathname === root + 'index.html') e.respondWith(page(q, e)); }
-  else if (url.pathname === root + 'hd.js' && url.search || url.pathname.startsWith(root + 'icons/')) e.respondWith(file(q, url));
+  else if (url.pathname === root + 'hd.js' && url.search || url.pathname.startsWith(root + 'icons/') || url.pathname.startsWith(root + 'face/')) e.respondWith(file(q, url));
 });
 self.addEventListener('push', e => {
   let d = {};
