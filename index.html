@@ -127,9 +127,9 @@ canvas{display:block;width:100%;height:100%}
 .vsroom small .on{color:var(--go);font-weight:600}
 .ok8{color:var(--go)!important;font-weight:600}
 .vshost{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);font-size:13px;line-height:1.5}
-.vshost .seg{display:flex;gap:6px;margin-top:6px}
-.vshost .seg button{flex:1;background:var(--bg);border-radius:999px;padding:8px 0;font-size:13px}
-.vshost .seg button.on{background:var(--acc);color:#fff;font-weight:600}
+.vshost .seg,#amode{display:flex;gap:6px;margin-top:6px}
+.vshost .seg button,#amode button{flex:1;background:var(--bg);border-radius:999px;padding:8px 0;font-size:13px}
+.vshost .seg button.on,#amode button.on{background:var(--acc);color:#fff;font-weight:600}
 .vshost small{color:var(--sub)}
 .cup{font-size:12px;color:#c98a12;font-weight:700}
 .vsr small{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums;display:block;margin-top:4px}
@@ -342,7 +342,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
     <div>
       <div class="lbl" id="ttlbl">このレースの勉強時間</div>
       <div class="tt" id="tt">0:00</div>
-      <div class="mini"><button class="pill addb" id="addb">－ 勉強時間を減らす</button></div>
+      <div class="mini"><button class="pill addb" id="addb">＋－ 勉強時間を直す</button></div>
     </div>
     <button class="cir" id="go">開始</button>
     <div class="prog">
@@ -521,9 +521,10 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
   </div>
 </div>
 <div class="sheet" id="addt" hidden>
-  <div class="sh-in sum" role="dialog" aria-label="勉強時間を減らす">
-    <h2>勉強時間を減らす</h2>
-    <p>止め忘れなどで多く記録された時間を減らせます。減らしたぶんキャラは戻り、レースの進みとコインも減ります。<br><small>※勉強時間を後から追加することはできません。</small></p>
+  <div class="sh-in sum" role="dialog" aria-label="勉強時間を直す">
+    <h2>勉強時間を直す</h2>
+    <div class="seg" id="amode" style="margin:4px 0 12px"><button data-v="1" class="on">＋ 追加する</button><button data-v="-1">－ 減らす</button></div>
+    <p id="aexp"></p>
     <div class="hm"><input id="ah" type="number" inputmode="numeric" min="0" max="12" placeholder="0" aria-label="時間">時間<input id="am" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="分">分</div>
     <p id="aprev"></p>
     <div class="row2"><button class="act alt" id="aback">やめる</button><button class="act" id="aok">減らす</button></div>
@@ -5250,7 +5251,15 @@ try { st = JSON.parse(localStorage.getItem('quest-day')); } catch (e) {}
 const CAM = {on: false, id: 0, seen: 0, me: Math.random().toString(36).slice(2, 10)};   // measuring with the camera (see camStart)
 try { const [k0, who] = (localStorage.getItem('quest-cam-live') || '').split(' '), k = +k0; if (k) { localStorage.removeItem('quest-cam-live'); if (st && st.run && !st.ff && st.cam === who) { st.cam = 0; st.acc = Math.max(0, st.acc + (Math.min(k, Date.now()) - st.t0)*(st.mult || 1)); st.run = false; st.runT0 = 0; st.stopAt = st.act = k; localStorage.setItem('quest-day', JSON.stringify(st)); } } } catch (e) {}   // the app was closed while the camera was measuring: count up to the last look
 if (st) { st.done = st.done || 0; st.doneCoins = st.doneCoins || 0; st.base = st.base || 0; if (!st.draw) { st.draw = Array(NST).fill(0); st.drawSeen = true; } }
-const save = () => { try { localStorage.setItem('quest-day', JSON.stringify(st)); } catch (e) {} onSaved(); };
+/* today's runs [start, end] in seconds. When two devices recorded separately their times are added together,
+   and these tell which minutes both of them counted. */
+const segNorm = a => { const o = []; for (const [s, e] of a.filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0])) { const l = o[o.length - 1]; if (l && s <= l[1] + 1) l[1] = Math.max(l[1], e); else o.push([s, e]); } return o.slice(-60); };
+function segMark(){
+  if (st.run) { if (!st.sg0) st.sg0 = st.runT0 || st.t0; }
+  else if (st.sg0) { st.seg = segNorm((st.seg || []).concat([[Math.round(st.sg0/1000), Math.round((st.sgE || st.stopAt || Date.now())/1000)]])); st.sg0 = 0; }
+  if (st.sgE) st.sgE = 0;
+}
+const save = () => { segMark(); try { localStorage.setItem('quest-day', JSON.stringify(st)); } catch (e) {} onSaved(); };
 const dayLen = o => (NST - o.base)*STAGE;
 const msOf = o => { let v = o.acc + (o.run ? (Date.now() - o.t0)*o.mult : 0); if (o.ff) v = Math.min(v, o.ff.target); return v; };
 const studyMs = () => msOf(st);   // game progress (a 刺客 game-over rewinds this)
@@ -5362,19 +5371,32 @@ let wake = null;
 const lockWake = async () => { try { if ((st.run || CAM.on) && navigator.wakeLock && !(wake && !wake.released) && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
 document.addEventListener('visibilitychange', lockWake);
 function stop(){ commit(); st.run = false; st.runT0 = 0; st.stopAt = Date.now(); st.act = Date.now(); st.cam = 0; if (wake && !CAM.on) { wake.release().catch(()=>{}); wake = null; } }
-function toggle(){
+/* 開始: another device may have studied since this one last looked, so fetch its record first (a moment, 6 s at most) */
+var goWait = 0;
+async function goPress(){
+  if (goWait) return;
+  if (st.run || st.ff || !acct.id || !acct.token || acIsFresh()) return toggle();
+  goWait = Date.now(); audio(); ui();
+  let ok = false; try { ok = await acFreshen(6000); } catch (e) {}
+  const at = goWait; goWait = 0;
+  if (st.run) { ui(); toast('ほかの端末で記録中だったので、そのまま続けます', 5000); return; }
+  toggle(Math.max(at, Math.min(Date.now(), st.stopAt || 0)));   // counted from the press, not from the end of the wait
+  if (!ok) toast('同期できないまま始めました。つながったら、ほかの端末の時間と合わせます', 6000);
+}
+function toggle(from){
+  const t1 = typeof from === 'number' ? from : Date.now();
   if (st.ff) return;
   if (st.run) { const _s = st.runT0; stop(); logSession(_s, 'stop'); sfx('stop'); }
   else {
     if (studyMs() >= dayLen(st)*1000) return;
     if (st.night) st.night = null; else beginResume();
-    st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); st.cam = CAM.on ? CAM.me : 0; CAM.hand = st.runT0; lockWake();
+    st.run = true; st.t0 = t1; st.runT0 = t1; st.act = Date.now(); st.cam = CAM.on ? CAM.me : 0; CAM.hand = st.runT0; lockWake();
     audio(); sfx(st.resume && st.resume.kind === 'tea' ? 'hurry' : 'start');
   }
   save(); ui(); acNow();
   try { vsPushNow(); } catch (e) {}
 }
-$('go').onclick = toggle;
+$('go').onclick = goPress;
 window.__quest = { L: (si, v) => getStage(si ?? 0, v ?? 0), set(sec){ st.acc = Math.max(0, sec - st.base*STAGE)*1000; st.t0 = Date.now(); st.allAt = 0; st.resume = null; save(); ui(); }, bank: () => bank, st: () => st, eq(e){ Object.assign(bank.eq, e); } };
 
 /* ---------- map ---------- */
@@ -5404,10 +5426,10 @@ function stageOf(T){
 function ui(){
   const ms = realMs(), Tt = trueT(), {si, s, all} = stageOf(Tt), cleared = Math.floor(Tt/STAGE), Lx = stg(si), TH = THEMES[Math.floor(si/6)];
   putT('tt', ms < 3600000 ? fmt(ms).slice(2) : fmt(ms));
-  putT('go', st.ff ? '早送り中' : st.run ? '停止' : all ? 'クリア' : '開始');
+  putT('go', goWait ? '同期中…' : st.ff ? '早送り中' : st.run ? '停止' : all ? 'クリア' : '開始');
   $('go').className = 'cir' + (st.run && !st.ff ? ' stop' : '');
-  $('go').disabled = !!st.ff || (!st.run && all);
-  $('addb').disabled = !!st.ff || ms <= 0;
+  $('go').disabled = !!goWait || !!st.ff || (!st.run && all);
+  $('addb').disabled = !!st.ff;
   $('pb').style.width = (s/STAGE*100) + '%';
   putT('pn', `ステージ ${stageLabel(st, si)}　${TH.name}`);
   try { putT('ttlbl', '今日の勉強時間'); } catch (e) {}
@@ -5557,7 +5579,7 @@ function onSaved(){
   try { vsQueue(); } catch (e) {}
   try { acQueue(); } catch (e) {}
 }
-const payload = () => { let vs = {}; try { vs = JSON.parse(localStorage.getItem('quest-fb') || '{}'); } catch (e) {} return {v: 1, at: Date.now(), bank, st, vs}; };
+const payload = () => { let vs = {}; try { vs = JSON.parse(localStorage.getItem('quest-fb') || '{}'); } catch (e) {} return {v: 1, at: Date.now(), by: CAM.me, bank, st, vs}; };
 const summarize = p => { const n = (p.bank.owned || []).filter(x => !x.endsWith(':none')).length; return `コイン ${num(p.bank.earned - p.bank.spent)}・アイテム ${n}個・${new Date(p.at).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}`; };
 function applyPayload(p){
   if (!p || !p.bank || !Array.isArray(p.bank.owned) || !p.st) throw new Error('bad');
@@ -5759,7 +5781,7 @@ saveFb();
 let room = null, vsPollT = 0, vsPushT = null, vsErr = '';
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 async function rpc(name, args){
-  const r = await fetch(`${SB.url}/rest/v1/rpc/${name}`, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB.key}, body: JSON.stringify(args)});
+  const r = await fetch(`${SB.url}/rest/v1/rpc/${name}`, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SB.key}, body: JSON.stringify(args), signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});   // a request that hangs must not block the next sync
   if (!r.ok) throw new Error(name + ' ' + r.status);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -6032,6 +6054,31 @@ function acRender(){
 }
 const hasProgress = p => p && p.bank && ((p.bank.earned || 0) + (p.bank.spent || 0) > 0 || (p.st && p.st.acc > 0));
 const dayNum = d => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(d || ''); return m ? (+m[1])*10000 + (+m[2])*100 + (+m[3]) : 0; };
+/* the same day on two devices. `acct.base` is the record as it was when this device last talked to the server.
+   Only one side changed since then: take that side. Both changed (a start was pressed before the other
+   device's time had arrived): the newest start / stop decides whether the clock runs, and the other side's new time is ADDED, minus the minutes both counted. */
+const dayReal = o => msOf(o) + (o.lost || 0);
+const daySnap = o => ({d: o.d, r: o.raceNo, act: o.act || 0, ms: dayReal(o), at: Date.now()});
+function dayMerge(L, R, by){
+  const la = L.act || 0, ra = R.act || 0, max = Math.max(la, ra);
+  if (!la && !ra) return msOf(R) > msOf(L) ? R : L;
+  let B = acct.base; if (by && by === CAM.me) B = daySnap(R);   // the server still holds this page's own earlier save
+  let n = ra > la ? R : L; const o = n === R ? L : R;
+  if (!B || B.d !== L.d || B.r !== L.raceNo || L.raceNo !== R.raceNo) {
+    const miss = L.raceNo === R.raceNo && n === L ? dayReal(R) - dayReal(L) : 0;   // no common past known: at least never go below the other record
+    return miss > 1000 ? {...L, acc: L.acc + miss, act: max + 1, seg: segNorm([...(L.seg || []), ...(R.seg || [])])} : n;
+  }
+  if (la === B.act || ra === B.act || la === ra) return ra !== B.act && la !== ra ? R : L;
+  const f = B.at/1000, nowS = Math.round(Date.now()/1000), all = x => segNorm((x.seg || []).concat(x.run ? [[Math.round((x.sg0 || x.runT0 || x.t0)/1000), nowS]] : []));
+  const so = all(o), sn = all(n); let ov = 0;
+  for (const a of so) for (const b of sn) ov += Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0], f));
+  const ao = (o.adj || []).filter(x => x[0] > B.at), an = new Set((n.adj || []).map(x => x[0])), both = ao.filter(x => an.has(x[0])).reduce((v, x) => v + x[1], 0);
+  let add = dayReal(o) - B.ms - ov*1000 - both; if (!ao.some(x => x[1] < 0)) add = Math.max(0, add);
+  const adj = [...(n.adj || []), ...(o.adj || []).filter(x => !an.has(x[0]))].sort((x, y) => x[0] - y[0]).slice(-30);
+  n = {...n, acc: Math.max(0, n.acc + add), act: max + 1, seg: segNorm([...(n.seg || []), ...so]), adj};
+  if (add > 60000) setTimeout(() => toast(`ほかの端末の${jHM(add/1000)}を足しました`, 5000), 300);
+  return n;
+}
 /* combine this device's record with the server's: nothing bought or earned is lost on either side */
 function mergeSave(R){
   commit();
@@ -6063,10 +6110,7 @@ function mergeSave(R){
     const dl = dayNum(Ls.d), dr = dayNum(Rs.d);
     if (dr > dl) s = Rs;
     else if (dr === dl) {
-      // the newest start / stop / time entry / sleep wins, whichever device it came from
-      const la = Ls.act || 0, ra = Rs.act || 0;
-      if (la || ra) s = ra > la ? Rs : Ls;
-      else s = msOf(Rs) > msOf(Ls) ? Rs : Ls;
+      s = dayMerge(Ls, Rs, R.by);
       if (s !== Ls && s.draw && Ls.drawSeen) s = {...s, drawSeen: true};
     }
   }
@@ -6095,22 +6139,26 @@ function applyMem(m){
   if (st.run || CAM.on) lockWake(); else if (wake) { wake.release().catch(() => {}); wake = null; }
   if (!$('shop').hidden) shopRender();
 }
-async function acSync(){
-  if (!acct.id || !acct.token || acBusy) return;
+let acAt = 0, acP = null;   // when the server's record was last seen
+const acIsFresh = () => !acct.id || Date.now() - acAt < 10000;
+function acSync(){ if (!acct.id || !acct.token) return Promise.resolve(); if (!acBusy) acP = acSync1(); return acP; }
+async function acFreshen(ms){ const end = Date.now() + ms; while (!acIsFresh() && Date.now() < end) { await Promise.race([acSync(), new Promise(r => setTimeout(r, Math.max(0, end - Date.now())))]); if (!acIsFresh()) await new Promise(r => setTimeout(r, 400)); } return acIsFresh(); }
+async function acSync1(){
   acBusy = true;
   try {
-    const r = await rpc('quest_pull', {p_id: acct.id, p_token: acct.token});
-    if (r && r.save && r.rev !== acct.rev) { applyMem(mergeSave(r.save)); acct.rev = r.rev; saveAcct(); }
+    const t = Date.now(), r = await rpc('quest_pull', {p_id: acct.id, p_token: acct.token});
+    if (r && r.save && r.rev !== acct.rev) { applyMem(mergeSave(r.save)); if (r.save.st) acct.base = daySnap(r.save.st); acct.rev = r.rev; saveAcct(); }
     else if (r) acct.rev = r.rev;
+    if (r) acAt = t;
     await acPushNow();
   } catch (e) { if (String(e).includes('400')) acExpired(); }
   finally { acBusy = false; }
 }
 async function acPushNow(){
-  commit();
-  const r = await rpc('quest_put', {p_id: acct.id, p_token: acct.token, p_save: payload(), p_rev: acct.rev || 0});
-  if (r && r.conflict) return false;
-  acct.rev = r.rev; acct.last = Date.now(); saveAcct(); acRender();
+  commit(); segMark();
+  const id = acct.id, b = daySnap(st), r = await rpc('quest_put', {p_id: acct.id, p_token: acct.token, p_save: payload(), p_rev: acct.rev || 0});
+  if (r && r.conflict || id !== acct.id) return false;
+  acct.rev = r.rev; acct.base = b; acct.last = Date.now(); saveAcct(); acRender();
   return true;
 }
 async function acPush(){
@@ -6126,8 +6174,8 @@ setTimeout(() => { if (acct.id) acSync(); }, 1200);
 document.addEventListener('visibilitychange', () => {
   if (!acct.id) return;
   if (document.visibilityState === 'visible') { acSync(); return; }
-  try { commit(); fetch(`${SB.url}/rest/v1/rpc/quest_put`, {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', apikey: SB.key}, body: JSON.stringify({p_id: acct.id, p_token: acct.token, p_save: payload(), p_rev: acct.rev || 0})})
-    .then(r => r.json()).then(j => { if (j && j.rev && !j.conflict) { acct.rev = j.rev; acct.last = Date.now(); saveAcct(); } }).catch(() => {}); } catch (e) {}
+  try { commit(); segMark(); const b = daySnap(st); fetch(`${SB.url}/rest/v1/rpc/quest_put`, {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', apikey: SB.key}, body: JSON.stringify({p_id: acct.id, p_token: acct.token, p_save: payload(), p_rev: acct.rev || 0})})
+    .then(r => r.json()).then(j => { if (j && j.rev && !j.conflict) { acct.rev = j.rev; acct.base = b; acct.last = Date.now(); saveAcct(); } }).catch(() => {}); } catch (e) {}
 });
 const acInputs = () => ({id: $('acId').value.trim().toLowerCase(), pass: $('acPass').value});
 function acCheck({id, pass}){
@@ -7000,31 +7048,38 @@ function drawNight(){
   });
 }
 
-/* ---------- taking study time away (forgot to stop etc.). Adding time is not allowed. ---------- */
+/* ---------- correcting today's study time: adding (forgot to start) or taking away (forgot to stop) ---------- */
 const jHM = sec => { const m = Math.round(sec/60); return (m >= 60 ? Math.floor(m/60) + '時間' : '') + (m % 60 || m < 60 ? m % 60 + '分' : ''); };
-function subPlan(){
-  const h = Math.max(0, +$('ah').value || 0), m = Math.max(0, +$('am').value || 0), have = realMs()/1000;
-  const sub = Math.min(have, h*3600 + m*60);
-  return {sub, have, after: have - sub};
+let addDir = 1;
+function addPlan(){
+  const h = Math.max(0, +$('ah').value || 0), m = Math.max(0, +$('am').value || 0), have = realMs()/1000, want = h*3600 + m*60;
+  const room = Math.max(0, Math.min((Date.now() - new Date().setHours(0, 0, 0, 0))/1000 - have, dayLen(st) - msOf(st)/1000));   // a day cannot hold more study than the hours that have passed
+  const d = addDir > 0 ? Math.min(room, want) : Math.min(have, want);
+  return {d, have, want, room, after: have + addDir*d};
 }
 function addRender(){
-  const p = subPlan(), hm = jHM;
-  $('aprev').textContent = p.have <= 0 ? '今日はまだ勉強時間がありません。' : p.sub <= 0 ? `今日の勉強時間：${hm(p.have)}。減らす時間を入れてください。` : `今日の勉強時間が ${hm(p.have)} → ${hm(p.after)} になります。`;
-  $('aok').disabled = p.sub <= 0;
+  const p = addPlan(), up = addDir > 0;
+  $('amode').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === addDir));
+  $('aexp').textContent = up ? '開始を押し忘れたぶんなどを足せます。キャラもコインも、そのぶん進みます。' : '止め忘れなどで多く記録された時間を減らせます。減らしたぶんキャラは戻り、レースの進みとコインも減ります。';
+  $('aprev').textContent = up && p.want > p.room ? `今日の0時からの時間より多くはできません。足せるのは${jHM(Math.floor(p.room/60)*60)}までです。` : !up && p.have <= 0 ? '今日はまだ勉強時間がありません。' : p.d <= 0 ? `今日の勉強時間：${jHM(p.have)}。${up ? '足す' : '減らす'}時間を入れてください。` : `今日の勉強時間が ${jHM(p.have)} → ${jHM(p.after)} になります。`;
+  $('aok').textContent = up ? '追加する' : '減らす'; $('aok').disabled = p.d <= 0 || up && p.want > p.room;
 }
-$('addb').onclick = () => { $('ah').value = ''; $('am').value = ''; addRender(); $('addt').hidden = false; };
+$('addb').onclick = () => { $('ah').value = ''; $('am').value = ''; addDir = 1; addRender(); $('addt').hidden = false; };
+$('amode').onclick = e => { const b = e.target.closest('button'); if (b) { addDir = +b.dataset.v; addRender(); } };
 $('ah').oninput = $('am').oninput = addRender;
 $('aback').onclick = () => { $('addt').hidden = true; };
 $('addt').onclick = e => { if (e.target.id === 'addt') $('addt').hidden = true; };
 $('aok').onclick = () => {
-  const p = subPlan(); if (p.sub <= 0 || st.ff) return;
+  const p = addPlan(); if (p.d <= 0 || st.ff || addDir > 0 && p.want > p.room) return;
   commit();
-  { const x = p.sub*1000, a = Math.min(st.acc, x); st.acc -= a; if (x > a) st.lost = Math.max(0, (st.lost || 0) - (x - a)); }
+  const x = Math.round(p.d*1000);
+  if (addDir > 0) st.acc += x;
+  else { const a = Math.min(st.acc, x); st.acc -= a; if (x > a) st.lost = Math.max(0, (st.lost || 0) - (x - a)); }
   if (st.run) st.t0 = Date.now();
   if (st.allAt && st.acc < dayLen(st)*1000) st.allAt = 0;
-  st.resume = null; st.act = Date.now(); acNow();
-  save(); $('addt').hidden = true; ui(); try { vsQueue(); } catch (e) {}
-  toast(`勉強時間を${jHM(p.sub)}減らしました`, 4000);
+  st.resume = null; st.act = Date.now(); st.adj = (st.adj || []).concat([[st.act, addDir*x]]).slice(-30); save(); acNow();
+  $('addt').hidden = true; ui(); try { vsQueue(); } catch (e) {}
+  toast(`勉強時間を${jHM(p.d)}${addDir > 0 ? '追加' : '減ら'}しました`, 4000);
 };
 
 /* ---------- the morning lottery ---------- */
@@ -7278,7 +7333,7 @@ function camSay(s){ CAM.state = s; clockDraw(); }
 const camMine = () => st.run && st.cam === CAM.me;
 function camRun(on){   // start or stop the study clock; the time nobody was there is taken off
   if (on) { if (st.run || st.ff || studyMs() >= dayLen(st)*1000) return; toggle(); }
-  else if (camMine()) { const at = Math.min(Date.now(), CAM.seen || Date.now()), s0 = st.runT0; commit(); st.acc = Math.max(0, st.acc - (Date.now() - at)); stop(); if (at > s0) logSession(s0, 'cam', at); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} }
+  else if (camMine()) { const at = Math.min(Date.now(), CAM.seen || Date.now()), s0 = st.runT0; commit(); st.acc = Math.max(0, st.acc - (Date.now() - at)); stop(); st.sgE = at; if (at > s0) logSession(s0, 'cam', at); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} }
   CAM.ran = st.run; CAM.live();
 }
 CAM.live = () => { try { CAM.on && camMine() ? localStorage.setItem('quest-cam-live', (CAM.seen || Date.now()) + ' ' + CAM.me) : localStorage.removeItem('quest-cam-live'); } catch (e) {} };
@@ -7313,7 +7368,7 @@ async function camStart(){
   if (CAM.on || st.ff) return;
   CAM.on = true; CAM.id++; const id = CAM.id; Object.assign(CAM, {seen: Date.now(), faceAt: 0, whoAt: 0, bad: 0, errs: 0, hold: 0, turn: 0, alt: 0, miss: 0, saw: 0, gone: 0, ran: st.run, at: Date.now(), state: 'load'}); camPrev = null;
   $('camon').prepend(camVid); $('camsh').hidden = true; $('camon').hidden = false; document.body.classList.add('cam'); camLock(1); camTurn(); if (st.run && st.runT0 === CAM.hand) { st.cam = CAM.me; save(); }   /* started by hand on this phone just now: the camera takes over */ bgmTick(null, 0); clockLoop(); lockWake(); CAM.live();
-  try { await camOpen(); await faLoad(faceMe.length > 0); } catch (e) { if (id === CAM.id && CAM.on) { camEnd(); toast(camErr(e), 9000); } return; }
+  try { await camOpen(); await Promise.all([faLoad(faceMe.length > 0), acIsFresh() ? 0 : acFreshen(6000)]); } catch (e) { if (id === CAM.id && CAM.on) { camEnd(); toast(camErr(e), 9000); } return; }
   if (id === CAM.id && CAM.on) { CAM.seen = Date.now(); camTick(); }
 }
 function camEnd(all){   // all: ended by a tap, so the study clock stops too, whoever started it
