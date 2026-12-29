@@ -5375,9 +5375,23 @@ function beginResume(){
 }
 
 let wake = null;
-const lockWake = async () => { try { if ((st.run || CAM.on) && navigator.wakeLock && !(wake && !wake.released) && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
+/* inside the Android app (android/): its shell can keep the screen awake, slow the screen down, dim it, turn it and hide the system bars */
+const APP = window.QuestApp || null; let appNow = '';
+function appSync(){
+  if (!APP) return; const eco = CAM.on && CC.eco !== 'off', dim = eco && Date.now() - CAM.at > 20000, full = CAM.on || document.body.classList.contains('theater');
+  const s = [st.run || CAM.on ? 1 : 0, eco ? 1 : 0, dim ? CC.eco === 'max' ? .02 : .12 : -1, full ? 1 : 0].join(); if (s === appNow) return; appNow = s;
+  const [a, h, l, f] = s.split(',').map(Number); try { APP.awake(!!a); APP.look(h, l); APP.full(!!f); } catch (e) {}
+}
+window.questBack = () => {   // the back button: true when it closed something
+  if (CAM.on) { $('camon').click(); return true; }
+  const o = [...document.querySelectorAll('.sheet')].filter(q => !q.hidden).pop();
+  if (o) { if (o.id === 'camsh') $('camx').click(); else if (['lot', 'drop', 'acCh', 'sleep'].includes(o.id)) return true; else o.hidden = true; return true; }
+  if (document.body.classList.contains('theater') && thUser) { $('thx').click(); return true; }
+  if (curTab !== 'home') { showTab('home'); return true; } return false;
+};
+const lockWake = async () => { if (APP) return appSync(); try { if ((st.run || CAM.on) && navigator.wakeLock && !(wake && !wake.released) && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
 document.addEventListener('visibilitychange', lockWake);
-function stop(){ commit(); st.run = false; st.runT0 = 0; st.stopAt = Date.now(); st.act = Date.now(); st.cam = 0; if (wake && !CAM.on) { wake.release().catch(()=>{}); wake = null; } }
+function stop(){ commit(); st.run = false; st.runT0 = 0; st.stopAt = Date.now(); st.act = Date.now(); st.cam = 0; if (wake && !CAM.on) { wake.release().catch(()=>{}); wake = null; } appSync(); }
 /* 開始: another device may have studied since this one last looked, so fetch its record first (a moment, 6 s at most) */
 var goWait = 0;
 async function goPress(){
@@ -6257,7 +6271,8 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'invCopy') { try { await navigator.clipboard.writeText($('invLink').value); e.target.textContent = 'コピーしました'; } catch (er) { $('invLink').select(); e.target.textContent = '選択しました'; } }
   if (e.target.id === 'invShare') {
     const url = $('invLink').value, text = '勉強すると棒人間が走る勉強記録アプリ「勉強クエスト」。一緒にやろう！';
-    if (navigator.share) { try { await navigator.share({title: '勉強クエスト', text, url}); } catch (er) {} }
+    if (APP) { try { APP.share(text + ' ' + url); } catch (er) {} }
+    else if (navigator.share) { try { await navigator.share({title: '勉強クエスト', text, url}); } catch (er) {} }
     else { try { await navigator.clipboard.writeText(text + ' ' + url); e.target.textContent = 'コピーしました'; } catch (er) { $('invLink').select(); } }
   }
 });
@@ -6291,9 +6306,9 @@ let thUser = null;   // null = follow the phone's orientation
 const landShort = () => matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
 /* sideways by force: ask the phone to turn its screen; where that is not allowed (rotation lock, iPhone) the picture itself is turned */
 let thTurn = false;
-const scrLock = k => { try { const o = screen.orientation; if (!k) return o.unlock(); const p = o.lock(k); if (p) p.catch(() => {}); } catch (e) {} };
+const scrLock = k => { if (APP) return APP.turn(k ? 'side' : ''); try { const o = screen.orientation; if (!k) return o.unlock(); const p = o.lock(k); if (p) p.catch(() => {}); } catch (e) {} };
 const thLand = on => { thTurn = on; scrLock(on ? 'landscape' : ''); };
-function setTheater(on){ document.body.classList.toggle('theater', on); document.body.classList.toggle('turn', on && thTurn && innerHeight > innerWidth); setTimeout(() => { resize(); try { lastDraw = 0; } catch (e) {} }, 30); }
+function setTheater(on){ document.body.classList.toggle('theater', on); document.body.classList.toggle('turn', on && thTurn && innerHeight > innerWidth); appSync(); setTimeout(() => { resize(); try { lastDraw = 0; } catch (e) {} }, 30); }
 function autoTheater(){ setTheater(thUser != null ? thUser : landShort()); }
 $('thv').onclick = $('thv2').onclick = () => { thUser = true; setTheater(true); };
 $('thl').onclick = $('thl2').onclick = () => { thLand(true); thUser = true; setTheater(true); };
@@ -6613,7 +6628,7 @@ function cheerCheck(){
     toast(`${e.n} から応援が届きました ${STAMPS[ch.k] || '👍'}`, 6000); sfx('buy');
   }
 }
-tick(cheerCheck, 2000);
+tick(cheerCheck, 2000); tick(appSync, 2000);
 
 /* ---------- 刺客（しかく）: pay coins to drop a character from your current course onto a rival's NEXT course.
    It is an overlay on top of the planned course (the course itself is never changed), so it works on every
@@ -6897,7 +6912,7 @@ async function notiSync(){
   notiRender();
 }
 async function notiEnable(){
-  if (!pushOK()) { noti.err = 'このブラウザは通知に対応していません'; return notiRender(); }
+  if (!pushOK()) { noti.err = `${APP ? 'アプリ版' : 'このブラウザ'}は通知に対応していません`; return notiRender(); }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') { noti.err = '通知が許可されませんでした。端末の設定で、このアプリの通知を許可してください'; return notiRender(); }
   try {
@@ -6916,7 +6931,7 @@ function notiRender(){
   const box = $('notibox'); if (!box) return;
   let head;
   if (isIOS && !isStandalone()) head = `<p class="vsn">iPhone・iPadでは、Safariの共有ボタン →「ホーム画面に追加」で追加したアプリから開くと、通知をオンにできます。</p>`;
-  else if (!pushOK()) head = `<p class="vsn">このブラウザは通知に対応していません。</p>`;
+  else if (!pushOK()) head = `<p class="vsn">${APP ? 'アプリ版' : 'このブラウザ'}は通知に対応していません。</p>`;
   else head = `<div class="setr"><span>通知<br><small style="color:var(--sub)">${noti.on ? 'オン・アプリを閉じていても届きます' : 'オフ'}</small></span><button class="pill${noti.on ? '' : ' pri'}" id="notiBtn">${noti.on ? 'オフにする' : 'オンにする'}</button></div>`;
   box.innerHTML = `<h3>通知</h3>${head}${noti.err ? `<p class="vsn" style="color:var(--acc)">${esc(noti.err)}</p>` : ''}
     <div ${noti.on ? '' : 'style="opacity:.45;pointer-events:none"'}>
@@ -7400,7 +7415,7 @@ function camEnd(all){   // all: ended by a tap, so the study clock stops too, wh
   if (!CAM.on) return; if (camMine() && Date.now() - CAM.seen < CC.away*1000) CAM.seen = Date.now();
   if (all && st.run && !camMine() && !st.ff) { const s0 = st.runT0; stop(); logSession(s0, 'stop'); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} } else camRun(false);
   CAM.on = false; CAM.id++; CAM.live(); clearTimeout(CAM.tm); clearTimeout(CAM.ck); camClose(); ticksRest(0); if (AC && SND.on) AC.resume().catch(() => {}); if (CAM.parked) { CAM.parked = 0; requestAnimationFrame(frame); } if (wake) { wake.release().catch(() => {}); wake = null; }
-  $('camon').hidden = true; document.body.classList.remove('cam'); camLock(0); lastDraw = 0; sPrev = null; ui(); setTimeout(resize, 30);
+  $('camon').hidden = true; document.body.classList.remove('cam'); camLock(0); appSync(); lastDraw = 0; sPrev = null; ui(); setTimeout(resize, 30);
 }
 $('camr').onclick = e => {   // auto -> sideways -> the other way -> auto; the rest of the screen ends the mode
   e.stopPropagation(); const seen = CC.rot; CC.rot = seen === 'auto' ? 'land' : seen === 'land' ? 'land2' : 'auto'; camKeep(); camLock(1); camTurn(); clockDraw();
@@ -7418,11 +7433,11 @@ function camTurn(){
   const e = $('camon'), s = e.style, on = CC.rot !== 'auto' && innerHeight > innerWidth; e.classList.toggle('turn', on);
   s.width = on ? innerHeight + 'px' : ''; s.height = on ? innerWidth + 'px' : ''; s.transform = on ? `translate(-50%, -50%) rotate(${CC.rot === 'land' ? 90 : -90}deg)` : '';
 }
-const camLock = on => { try { const o = screen.orientation; if (on) { const p = o.lock(CC.rot === 'land' ? 'landscape-primary' : CC.rot === 'land2' ? 'landscape-secondary' : 'any'); if (p) p.then(() => { if (!CAM.on) o.unlock(); }).catch(() => {}); } else o.unlock(); } catch (e) {} };
+const camLock = on => { if (APP) return APP.turn(on && CC.rot !== 'auto' ? CC.rot : ''); try { const o = screen.orientation; if (on) { const p = o.lock(CC.rot === 'land' ? 'landscape-primary' : CC.rot === 'land2' ? 'landscape-secondary' : 'any'); if (p) p.then(() => { if (!CAM.on) o.unlock(); }).catch(() => {}); } else o.unlock(); } catch (e) {} };
 
 /* the clock: black, drawn once a second at most, and it drifts a little so nothing burns into the screen */
 const CAM_TX = {load: '準備中…', wait: 'カメラを開いています…', find: '📷 さがしています…', rec: '● 記録中', away: '❚❚ 休止中（もどると自動で再開）', hand: '● 記録中（ボタンで始めた記録）', hold: '❚❚ 停止ボタンで停止中（席をはなれてもどると再開）', other: '登録した人ではないようです', full: '今日の分は全部クリアしました'};
-const camSec = () => CC.sec && CC.eco !== 'max', camDim = () => CC.eco !== 'off' && Date.now() - CAM.at > 20000;
+const camSec = () => CC.sec && CC.eco !== 'max', camDim = () => !APP && CC.eco !== 'off' && Date.now() - CAM.at > 20000;
 function clockPaint(cv, o){
   const w0 = cv.offsetWidth, h0 = cv.offsetHeight; if (!w0) return; const q = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w0*q), H = Math.round(h0*q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const x = cv.getContext('2d'), d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds(), C = CC.col, F = '-apple-system,"SF Pro Display","Hiragino Sans","Noto Sans JP",sans-serif', wide = W > H*1.15;
@@ -7444,8 +7459,8 @@ function clockPaint(cv, o){
   }
   if (o.live && camDim()) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, H); }   // half the light: on an OLED screen that is half the power
 }
-function clockDraw(){ if (!CAM.on) return; const ms = realMs(); clockPaint($('camc'), {live: 1, rec: st.run, face: CAM.saw, study: camSec() ? fmt(ms) : fmtHM(ms)}); const t = CAM_TX[CAM.state] || '', hint = Date.now() - CAM.at < 8000 ? '画面をタップすると、記録もいっしょに終わります' : ''; putT('cams', t); putT('camh', hint); $('cams').className = CAM.state; $('camon').classList.toggle('dim', camDim()); }
-function clockLoop(){ clearTimeout(CAM.ck); if (!CAM.on || document.visibilityState !== 'visible') return; clockDraw(); CAM.ck = setTimeout(clockLoop, camSec() ? 1005 - Date.now() % 1000 : Math.min(60050 - Date.now() % 60000, Date.now() - CAM.at < 8000 ? 8050 - (Date.now() - CAM.at) : camDim() ? 6e4 : Math.max(50, 20050 - (Date.now() - CAM.at)))); }
+function clockDraw(){ if (!CAM.on) return; appSync(); const ms = realMs(); clockPaint($('camc'), {live: 1, rec: st.run, face: CAM.saw, study: camSec() ? fmt(ms) : fmtHM(ms)}); const t = CAM_TX[CAM.state] || '', hint = Date.now() - CAM.at < 8000 ? '画面をタップすると、記録もいっしょに終わります' : ''; putT('cams', t); putT('camh', hint); $('cams').className = CAM.state; $('camon').classList.toggle('dim', camDim()); }
+function clockLoop(){ clearTimeout(CAM.ck); if (!CAM.on || document.visibilityState !== 'visible') return; clockDraw(); CAM.ck = setTimeout(clockLoop, camSec() ? 1005 - Date.now() % 1000 : Math.min(60050 - Date.now() % 60000, Date.now() - CAM.at < 8000 ? 8050 - (Date.now() - CAM.at) : Date.now() - CAM.at > 20000 ? 6e4 : Math.max(50, 20050 - (Date.now() - CAM.at)))); }
 addEventListener('resize', () => { if (CAM.on) { camTurn(); setTimeout(() => { camTurn(); clockDraw(); }, 80); } });
 
 /* the sheet with the settings */
