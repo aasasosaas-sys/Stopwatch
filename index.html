@@ -300,7 +300,7 @@ canvas{display:block;width:100%;height:100%}
 #camon.turn{inset:auto;left:50%;top:50%}#camon canvas{position:absolute;inset:0}#camon #camv{position:absolute;left:0;bottom:0;width:4px;height:4px;opacity:.02;border-radius:0}
 #camr{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:999px;background:#1c1c20;color:#8a8a92;font-size:13px;font-weight:600}
 #camon p{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#8a8a92;font-size:13px}#cams{top:calc(16px + env(safe-area-inset-top,0px))}#cams.rec,#cams.hand{color:#30d158}#cams.other{color:#ff9f0a}#camon #camh{left:18px;right:124px;text-align:left}#camh{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-body.cam{background:#000;overflow:hidden}body.cam>.wrap,body.cam>.nav{visibility:hidden}
+body.cam{background:#000;overflow:hidden}body.cam>.wrap *,body.cam>.nav *{animation:none!important;transition:none!important}#camon.dim p,#camon.dim #camr{opacity:.45}body.cam>.wrap,body.cam>.nav{visibility:hidden}
 /* theater (full screen) */
 .thv{position:absolute;right:66px;bottom:8px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(20,16,40,.55);color:#fff}
 .thl{right:136px}.thc{display:none}
@@ -1710,7 +1710,14 @@ function renewCanvas(){
 }
 hookCv();
 window.__cvRenew = () => renewCanvas();
-setInterval(() => {
+/* the repeating jobs of the page. Behind the camera clock they do not run on their own: one timer runs them all together now and then, so the phone can rest in between */
+const TICKS = []; let tickSlow = 0;
+function tick(f, ms){ const o = {f, ms, id: setInterval(f, ms)}; TICKS.push(o); return o; }
+function ticksRest(ms){   // 0: back to normal
+  clearInterval(tickSlow); tickSlow = 0; for (const o of TICKS) { clearInterval(o.id); o.id = ms ? 0 : setInterval(o.f, o.ms); }
+  if (ms) tickSlow = setInterval(() => { camFrame(); for (const o of TICKS) try { o.f(); } catch (e) {} }, ms);
+}
+tick(() => {
   const lost = mainCtx.isContextLost ? mainCtx.isContextLost() : false;
   if (lost && !cvLostAt) cvLostAt = Date.now();
   if (lost && Date.now() - cvLostAt > 2500) renewCanvas();
@@ -5616,7 +5623,7 @@ $('bkact').onclick = async () => {
 // welcome back: progress made while the app was closed
 const markSeen = () => { try { localStorage.setItem('quest-seen', String(Date.now())); } catch (e) {} };
 let seenBefore = 0; try { seenBefore = +localStorage.getItem('quest-seen') || 0; } catch (e) {}
-setInterval(markSeen, 5000);
+tick(markSeen, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') markSeen(); else welcome(seenBefore = (+localStorage.getItem('quest-seen') || 0)); });
 function toast(msg, ms = 6000){ const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms); }
 function welcome(seen){
@@ -5652,7 +5659,7 @@ function audio(){
 }
 document.addEventListener('pointerdown', () => { if (SND.on) audio(); }, {passive: true});
 function tone(f, d, o = {}){
-  if (!AC || !SND.on) return;
+  if (!AC || !SND.on || CAM.on && CC.eco !== 'off') return;
   const t = AC.currentTime + (o.at || 0), osc = AC.createOscillator(), g = AC.createGain();
   osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + d);
@@ -5817,12 +5824,12 @@ function vsPushNow(){ if (!FB_ON || !fb.room) return; if (vsPushT) { clearTimeou
 function vsFlush(){ if (!FB_ON || !fb.room) return; try { fetch(`${SB.url}/rest/v1/rpc/quest_upsert`, {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', apikey: SB.key}, body: JSON.stringify({p_room: fb.room, p_member: fb.uid, p_secret: fb.secret, p_data: myEntry()})}); } catch (e) {} }
 addEventListener('pagehide', vsFlush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') vsFlush(); });
-setInterval(() => {
+tick(() => {
   if (!FB_ON || !fb.room || document.visibilityState !== 'visible') return;
   const n = Date.now();
   if (n - vsPollT > 15000) { vsPollT = n; vsPull().then(vsRender).catch(() => { vsErr = 'つながりません。電波を確認してください'; vsRender(); }); }
 }, 1000);
-setInterval(() => { if (FB_ON && fb.room && st.run) vsPush().catch(() => {}); }, 120000);
+tick(() => { if (FB_ON && fb.room && st.run) vsPush().catch(() => {}); }, 120000);
 /* a member's study clock, the same formula as ours */
 function memberT(e){
   let v = e.acc + (e.run ? (Date.now() - e.t0)*(e.mult || 1) : 0); if (e.ft) v = Math.min(v, e.ft);
@@ -5980,7 +5987,7 @@ $('vsCopy').onclick = async () => { try { await navigator.clipboard.writeText(fb
 $('vsName').value = fb.name || '';
 vsRender();
 if (FB_ON && fb.room) { vsPull().then(vsRender).catch(() => {}); vsPush().catch(() => {}); }
-setInterval(() => { if (fb.room) vsRender(); }, 5000);
+tick(() => { if (fb.room) vsRender(); }, 5000);
 
 /* ---------- watching a friend: tap their name to see where they are in their own stage ---------- */
 const lookFromEntry = e => { try { const lk = JSON.parse(e.lk || '{}'); return lk.eq ? lookOf(lk.eq, lk.w || 0, lk.a || 0) : lookOf(lk); } catch (er) { return lookOf({}); } };
@@ -6167,7 +6174,7 @@ async function acPush(){
 }
 function acExpired(){ acMsg('ログインの期限が切れました。もう一度ログインしてください'); acct = {}; saveAcct(); acRender(); }
 function acQueue(){ if (!acct.id || acPushT) return; acPushT = setTimeout(() => { acPushT = null; acPush().catch(e => { if (String(e).includes('400')) acExpired(); }); }, 15000); }
-setInterval(() => { if (acct.id && document.visibilityState === 'visible') acSync(); }, 8000);
+tick(() => { if (acct.id && document.visibilityState === 'visible') acSync(); }, 8000);
 /* start / stop / time entry / sleep are sent right away so the other device follows within seconds */
 function acNow(){ if (acct.id && acct.token) acPush().catch(() => {}); }
 setTimeout(() => { if (acct.id) acSync(); }, 1200);
@@ -6254,7 +6261,7 @@ document.addEventListener('click', async e => {
     else { try { await navigator.clipboard.writeText(text + ' ' + url); e.target.textContent = 'コピーしました'; } catch (er) { $('invLink').select(); } }
   }
 });
-setInterval(() => { if (acct.id && document.visibilityState === 'visible') refLoad(); }, 300000);
+tick(() => { if (acct.id && document.visibilityState === 'visible') refLoad(); }, 300000);
 setTimeout(refLoad, 2000);
 window.__quest.refLoad = refLoad;
 refRender();
@@ -6302,7 +6309,7 @@ $('callb').onclick = () => { UI.calls = !UI.calls; saveUI(); uiLabels(); };
 $('nameb').onclick = () => { UI.names = !UI.names; saveUI(); uiLabels(); };
 uiLabels();
 $('fpv').addEventListener('click', () => { fpLabel(); if (fpOn && !bank.fpUsed) { bank.fpUsed = 1; saveBank(); } }); fpLabel();
-setInterval(() => {
+tick(() => {
   if (!document.body.classList.contains('theater')) return;
   const ms = realMs(); $('tt2').textContent = ms < 3600000 ? fmt(ms).slice(2) : fmt(ms);
   $('go2').textContent = $('go').textContent; $('go2').className = st.run && !st.ff ? 'stop' : ''; $('go2').disabled = $('go').disabled;
@@ -6543,7 +6550,7 @@ function bonusCoins(){
   } catch (e) { return 0; }
 }
 function misBadge(){ try { const ms = todayMis(), got = misGot(st.d), n = ms.filter((m, i) => !got.includes(i) && misProgress(m) >= m.need).length + evClaimable() + dropClaimable(); $('misdot').hidden = !n; $('misdot').textContent = n; } catch (e) {} }
-setInterval(() => { achCheck(); misBadge(); if (curTab === 'mis') { misRender(); achRender(); } if (curTab === 'vs') rankRender(); if (curTab === 'home') { raceRender(); wkRender(); } }, 3000);
+tick(() => { achCheck(); misBadge(); if (curTab === 'mis') { misRender(); achRender(); } if (curTab === 'vs') rankRender(); if (curTab === 'home') { raceRender(); wkRender(); } }, 3000);
 const _misRender = misRender; misRender = function(){ _misRender(); achRender(); };
 
 /* ---------- weekly ranking and cheers (room members) ---------- */
@@ -6606,7 +6613,7 @@ function cheerCheck(){
     toast(`${e.n} から応援が届きました ${STAMPS[ch.k] || '👍'}`, 6000); sfx('buy');
   }
 }
-setInterval(cheerCheck, 2000);
+tick(cheerCheck, 2000);
 
 /* ---------- 刺客（しかく）: pay coins to drop a character from your current course onto a rival's NEXT course.
    It is an overlay on top of the planned course (the course itself is never changed), so it works on every
@@ -6665,11 +6672,11 @@ function atkCheck(){
   }
 }
 /* not picked up in time (the rival never opened the app): give the coins back. Only with a fresh view of the room. */
-setInterval(() => {
+tick(() => {
   if (fb.room && Date.now() - vsPulledAt > 20000) return;
   const a = myAtks.find(x => !x.ok && Date.now() - x.at > ATK_TTL + 10*60e3); if (a) atkRefund(a.id, '刺客が相手に届きませんでした。');
 }, 5000);
-setInterval(atkCheck, 2000);
+tick(atkCheck, 2000);
 /* when the hero meets the 刺客: a stretch of plain ground in the planned course, late enough to see it coming */
 function atkSpot(Lx, id, minT){
   const END = INTRO + RUNT, c = [];
@@ -6923,7 +6930,7 @@ $('notibox').addEventListener('change', e => {
   if (e.target.id === 'notiQuiet') noti.quiet = e.target.checked;
   saveNoti(); notiSync();
 });
-setInterval(() => { if (noti.on && document.visibilityState === 'visible') notiSync(); }, 180000);
+tick(() => { if (noti.on && document.visibilityState === 'visible') notiSync(); }, 180000);
 document.addEventListener('visibilitychange', () => { if (noti.on && document.visibilityState === 'hidden') notiSync(); });
 notiRender();
 
@@ -6947,7 +6954,7 @@ async function runNotiTick(force){
   } catch (e) {}
 }
 let runPrev = null;
-setInterval(() => { const r = !!st.run; runNotiTick(r !== runPrev); runPrev = r; }, 2000);
+tick(() => { const r = !!st.run; runNotiTick(r !== runPrev); runPrev = r; }, 2000);
 
 /* ---------- weekly ranking of every player with an account ---------- */
 const WR_NAME = {g: '上位10%', s: '上位30%', b: '上位50%'};
@@ -6995,7 +7002,7 @@ function wrRender(){
     <p class="vsn" style="margin:6px 0 0">限定の見た目：${looks}</p>`;
 }
 $('wrbox').addEventListener('click', e => { if (e.target.id === 'wrLogin') { showTab('acct'); window.scrollTo({top: 0}); } });
-setInterval(() => { if (acct.id && document.visibilityState === 'visible' && Date.now() - wrAt > 300000) wrLoad(); }, 30000);
+tick(() => { if (acct.id && document.visibilityState === 'visible' && Date.now() - wrAt > 300000) wrLoad(); }, 30000);
 setTimeout(wrLoad, 2500);
 const _misRender3 = misRender; misRender = function(){ _misRender3(); wrRender(); if (acct.id && Date.now() - wrAt > 60000) wrLoad(); };
 
@@ -7109,8 +7116,10 @@ let lastDraw = 0;
 
 /* ---------- main loop ---------- */
 let frameErrAt = 0, frameErrs = 0;
+function camFrame(){ if (CAM.on) try { lastDraw = 0; frameBody(); } catch (e) { c = mainCtx; HD.lay = 0; } }   // one picture now and then keeps stage clears and midnight going
 function frame(){
-  if (CAM.on) { setTimeout(frame, 500); if (performance.now() - lastDraw < 20000) return; } else requestAnimationFrame(frame);   // behind the camera clock: only one picture every 20 s, to keep stage clears going
+  if (CAM.on) { CAM.parked = 1; return; }   // behind the camera clock nothing is drawn (see camFrame); camEnd starts this again
+  requestAnimationFrame(frame);
   const was = lastDraw;
   try { frameBody(); if (HD.use && lastDraw !== was) hdPresent(); frameErrs = 0; if (lastDraw !== was) checkBlank(); }
   catch (e) {
@@ -7244,7 +7253,7 @@ function frameBody(){
 $('fpv').classList.toggle('on', fpOn);
 $('fpv').onclick = () => { fpOn = !fpOn; try { localStorage.setItem('quest-fp', fpOn ? '1' : '0'); } catch (e) {} $('fpv').classList.toggle('on', fpOn); lastDraw = 0; };
 let lastUi = 0;
-setInterval(() => { if (CAM.on ? Date.now() - lastUi > 15000 : st.run || st.night || Date.now() - lastUi > 1000) { ui(); lastUi = Date.now(); } }, 250);
+tick(() => { if (CAM.on || st.run || st.night || Date.now() - lastUi > 1000) { ui(); lastUi = Date.now(); } }, 250);
 $('hdb').onclick = e => { const b = e.target.closest('[data-hd]'); if (b) hdSet(+b.dataset.hd); };
 if (hdOn || liteOn) hdSet(liteOn ? -1 : hdLv, 1);
 resize(); ui(); if (st.run) lockWake();
@@ -7262,7 +7271,7 @@ $('autob').onclick = () => {
   toast(autostopH > 0 ? `${autostopH}時間つけっぱなしで自動停止します` : `自動停止をオフにしました（つけっぱなしでも止まりません）`, 4000);
 };
 autostopUI();
-setInterval(() => {
+tick(() => {
   if (!autostopH || !st.run || st.ff || st.night || CAM.on) return;   // the camera already checks that someone is there
   const r0 = st.runT0 || st.t0 || 0;
   if (r0 && Date.now() - r0 >= autostopH*3600e3) {
@@ -7275,9 +7284,9 @@ setInterval(() => {
    The camera is looked at once every second or two. The clock runs while the person is there and stops when they leave.
    Everything happens on this device: no picture is kept or sent. A registered face is a few lists of 128 numbers in localStorage ('quest-face').
    The face library (face/, about 8 MB) is loaded the first time it is needed and kept by the service worker. */
-const CAM_DEF = {face: 'user', every: 2, away: 60, rot: 'auto', style: 'face', sec: 1, study: 1, col: {h: '#ffffff', m: '#ffffff', s: '#ff9f0a', t: '#ffffff'}};
+const CAM_DEF = {face: 'user', every: 2, eco: 'max', away: 60, rot: 'auto', style: 'face', sec: 1, study: 1, col: {h: '#ffffff', m: '#ffffff', s: '#ff9f0a', t: '#ffffff'}};
 const CC = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('quest-cam') || '{}') || {}; } catch (e) {} const col = {...CAM_DEF.col}; for (const k in col) if (/^#[0-9a-f]{6}$/i.test((o.col || {})[k])) col[k] = o.col[k];
-  return {...CAM_DEF, ...o, every: [1, 2, 5].includes(o.every) ? o.every : 2, away: [30, 60, 180, 300].includes(o.away) ? o.away : 60, rot: ['land', 'land2'].includes(o.rot) ? o.rot : 'auto', face: o.face === 'environment' ? 'environment' : 'user', style: ['analog', 'digital', 'rec'].includes(o.style) ? o.style : 'face', col}; })();
+  return {...CAM_DEF, ...o, every: [1, 2, 5].includes(o.every) ? o.every : 2, eco: ['mid', 'off'].includes(o.eco) ? o.eco : 'max', away: [30, 60, 180, 300].includes(o.away) ? o.away : 60, rot: ['land', 'land2'].includes(o.rot) ? o.rot : 'auto', face: o.face === 'environment' ? 'environment' : 'user', style: ['analog', 'digital', 'rec'].includes(o.style) ? o.style : 'face', col}; })();
 const camKeep = () => { try { localStorage.setItem('quest-cam', JSON.stringify(CC)); } catch (e) {} };
 const CAM_PAL = [['白', '#ffffff', '#ffffff', '#ff9f0a', '#ffffff'], ['緑', '#7dffb0', '#7dffb0', '#ffffff', '#3ecf7a'], ['水色', '#8fe0ff', '#8fe0ff', '#ff6b9a', '#5ab8e8'], ['さくら', '#ffc4dc', '#ffc4dc', '#ffffff', '#ff8ab8'], ['金', '#ffd86b', '#ffd86b', '#ff5a4e', '#d9a93a'], ['くらめ', '#8a8a92', '#8a8a92', '#8a5a1a', '#5c5c64']];
 let faceMe = []; try { const q = JSON.parse(localStorage.getItem('quest-face') || '[]'); if (Array.isArray(q)) faceMe = q.filter(a => Array.isArray(a) && a.length === 128); } catch (e) {}
@@ -7298,10 +7307,11 @@ function faLoad(who){
 /* the camera: a small, slow picture is enough and saves the battery */
 let camStream = null, camOpenN = 0;
 const camVid = $('camv'), camPic = document.createElement('canvas'), camSmall = document.createElement('canvas'); camSmall.width = 32; camSmall.height = 24;
+const camGap = () => Math.min(20, CC.away/3);   // seconds between two looks in the strongest saving mode: at least 3 looks before a stop
 async function camOpen(){
   camClose(); const n = ++camOpenN;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-  const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: CC.face}, width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 5, max: 30}}});
+  const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: CC.face}, width: {ideal: faceMe.length || enr ? 640 : 320}, height: {ideal: faceMe.length || enr ? 480 : 240}, frameRate: {ideal: CAM.on && CC.eco === 'mid' ? 1 : 5, max: 30}}});
   if (n !== camOpenN) { s.getTracks().forEach(t => t.stop()); throw new Error('closed'); }
   camStream = s; camVid.srcObject = s; camVid.muted = true; await camVid.play().catch(() => {});
 }
@@ -7319,8 +7329,8 @@ function camMove(){
   let n = 0; if (camPrev) for (let i = 0; i < 768; i++) if (Math.abs(g[i] - m - camPrev[i]) > 9) n++; const first = !camPrev; camPrev = g.map(v => v - m); return first ? 0 : n/768;
 }
 /* one look. -> 'me' | 'other' | 'none'. The slow check of who it is only runs when asked */
-async function camLook(who){
-  const opt = new faceapi.TinyFaceDetectorOptions({inputSize: who ? 320 : 224, scoreThreshold: .35});
+async function camLook(who, small){
+  const opt = new faceapi.TinyFaceDetectorOptions({inputSize: who ? 320 : small ? 160 : 224, scoreThreshold: .35});
   if (!who || !faceMe.length) return (await faceapi.detectAllFaces(camPic, opt)).length ? 'me' : 'none';
   const all = await faceapi.detectAllFaces(camPic, opt).withFaceLandmarks(true).withFaceDescriptors();
   return !all.length ? 'none' : all.some(q => isMe(q.descriptor)) ? 'me' : 'other';
@@ -7337,14 +7347,28 @@ function camRun(on){   // start or stop the study clock; the time nobody was the
   CAM.ran = st.run; CAM.live();
 }
 CAM.live = () => { try { CAM.on && camMine() ? localStorage.setItem('quest-cam-live', (CAM.seen || Date.now()) + ' ' + CAM.me) : localStorage.removeItem('quest-cam-live'); } catch (e) {} };
+const camNap = () => CC.eco === 'max' && !CAM.keep;
+/* after a look in the strongest saving mode: seen -> camera off at once. Not seen -> a few more looks a second apart
+   (someone bent over the desk still moves), then off as well. Returns the wait in ms. */
+function camRest(t, r){
+  const there = r === 'me' || CAM.seen === t;
+  if (!there && CAM.looks < (st.run || CAM.hold ? 5 : 2)) return 900;
+  camClose(); return st.run && !there ? Math.min(10, CC.away/4)*1000 : st.run || CAM.hold ? camGap()*1000 : t - (CAM.faceAt || CAM.at) > 600000 ? 20000 : 10000;
+}
 async function camTick(){
   const id = CAM.id; if (!CAM.on || document.visibilityState !== 'visible') return;
-  const t0 = Date.now();
+  const t0 = Date.now(); let gap = 0;
   try {
-    if (!camAlive()) { camSay('wait'); await camOpen(); camPrev = null; }
+    if (!camAlive()) {   // in the strongest saving mode the camera is off between two looks
+      if (!CAM.opened || !camNap()) camSay('wait'); await camOpen(); if (id !== CAM.id || !CAM.on) return; camPrev = null; CAM.looks = 0; const w = Date.now() - t0;
+      if (CAM.opened && w > 5000) CAM.keep = 1;   // opening is slow here (or it asks for permission every time): leave it on from now on
+      CAM.opened = 1; await new Promise(r => setTimeout(r, 450)); if (id !== CAM.id || !CAM.on) return;   // the first pictures are too dark
+    }
+    gap = 300; CAM.shut = 0;
     if (camShot(480)) {
-      const mv = camMove(), who = faceMe.length > 0 && (!st.run || t0 - CAM.whoAt > 20000 || CAM.bad > 0);   // who it is: until the clock runs, then every 20 s
-      if (CAM.turn) camShot(480, CAM.turn); let r = await camLook(who);
+      gap = 0; CAM.looks++;
+      const mv = camMove(), who = faceMe.length > 0 && (!st.run || t0 - CAM.whoAt > (CC.eco === 'off' ? 20000 : 120000) || CAM.bad > 0);   // who it is: until the clock runs, then every 20 s
+      if (CAM.turn) camShot(480, CAM.turn); let r = await camLook(who, CC.eco !== 'off' && st.run); if (r === 'none' && !who && CC.eco !== 'off' && st.run) r = await camLook(who);   // the small quick look first
       if (r !== 'me' && (!st.run || ++CAM.miss > 2)) {   // maybe the phone was turned: try the next direction as well
         const o = [0, 1, 3].filter(v => v !== CAM.turn), v = o[CAM.alt++ % 2]; if (id !== CAM.id || !CAM.on || !camShot(480, v)) return; const r2 = await camLook(who); if (r2 === 'me') CAM.turn = v; if (r2 !== 'none') r = r2;
       }
@@ -7353,28 +7377,29 @@ async function camTick(){
       if (r === 'me') { CAM.saw = 1; CAM.gone = 0; } else if (r === 'other' || ++CAM.gone > 1) CAM.saw = 0;   // one missed look does not flip the clock
       if (r === 'me') { if (who) CAM.whoAt = t; CAM.bad = 0; CAM.seen = CAM.faceAt = t; if (CAM.hold) CAM.hold = t; else camRun(true); }
       else if (r === 'other') CAM.bad = Math.min(6, CAM.bad + 1);
-      else { CAM.bad = Math.max(0, CAM.bad - 1); if ((st.run || CAM.hold) && mv > .012 && t - CAM.faceAt < 900000 && CAM.bad < 3) { CAM.seen = t; if (CAM.hold) CAM.hold = t; } }   // looking down at the desk: no face, but someone is moving
+      else { CAM.bad = Math.max(0, CAM.bad - 1); if ((st.run || CAM.hold) && mv > .012 && (!camNap() || CAM.looks > 2) && t - CAM.faceAt < 900000 && CAM.bad < 3) { CAM.seen = t; if (CAM.hold) CAM.hold = t; } }   // looking down at the desk: no face, but someone is moving
       if (st.run && t - CAM.seen >= CC.away*1000) camRun(false); if (CAM.hold && t - CAM.hold >= CC.away*1000) CAM.hold = 0;
-      CAM.live(); camSay(st.run ? camMine() ? 'rec' : 'hand' : studyMs() >= dayLen(st)*1000 ? 'full' : r === 'other' ? 'other' : CAM.hold ? 'hold' : CAM.faceAt ? 'away' : 'find');
+      CAM.live(); if (camNap()) gap = camRest(t, r); camSay(st.run ? camMine() ? 'rec' : 'hand' : studyMs() >= dayLen(st)*1000 ? 'full' : r === 'other' ? 'other' : CAM.hold ? 'hold' : CAM.faceAt ? 'away' : 'find');
     }
   } catch (e) {
     if (id !== CAM.id || !CAM.on) return;
+    if (CAM.opened && CC.eco === 'max' && !camAlive() && ++CAM.shut < 6) { CAM.keep = 1; CAM.tm = setTimeout(camTick, 3000); return; }   // it would not open again (another app may have it): a few more tries, and then leave it on
     if (e && ['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError'].includes(e.name) || e && e.message === 'nocam') { camEnd(); toast(camErr(e), 8000); return; }
     if (++CAM.errs === 3) { try { await faceapi.tf.setBackend('cpu'); } catch (x) {} } if (CAM.errs > 6) { camEnd(); toast('カメラの確認でエラーが起きたので終わりました：' + String(e && e.message || e).slice(0, 60), 8000); return; }
   }
-  if (id === CAM.id && CAM.on) CAM.tm = setTimeout(camTick, Math.max(250, CC.every*1000 - (Date.now() - t0)));
+  if (id === CAM.id && CAM.on) CAM.tm = setTimeout(camTick, gap || Math.max(250, (CC.eco === 'off' ? CC.every : CC.eco === 'mid' ? 5 : 2)*1000 - (Date.now() - t0)));
 }
 async function camStart(){
   if (CAM.on || st.ff) return;
-  CAM.on = true; CAM.id++; const id = CAM.id; Object.assign(CAM, {seen: Date.now(), faceAt: 0, whoAt: 0, bad: 0, errs: 0, hold: 0, turn: 0, alt: 0, miss: 0, saw: 0, gone: 0, ran: st.run, at: Date.now(), state: 'load'}); camPrev = null;
-  $('camon').prepend(camVid); $('camsh').hidden = true; $('camon').hidden = false; document.body.classList.add('cam'); camLock(1); camTurn(); if (st.run && st.runT0 === CAM.hand) { st.cam = CAM.me; save(); }   /* started by hand on this phone just now: the camera takes over */ bgmTick(null, 0); clockLoop(); lockWake(); CAM.live();
+  CAM.on = true; CAM.id++; const id = CAM.id; Object.assign(CAM, {seen: Date.now(), faceAt: 0, whoAt: 0, bad: 0, errs: 0, hold: 0, turn: 0, alt: 0, miss: 0, saw: 0, gone: 0, looks: 0, opened: 0, keep: 0, shut: 0, ran: st.run, at: Date.now(), state: 'load'}); camPrev = null;
+  $('camon').prepend(camVid); $('camsh').hidden = true; $('camon').hidden = false; document.body.classList.add('cam'); camLock(1); camTurn(); if (st.run && st.runT0 === CAM.hand) { st.cam = CAM.me; save(); }   /* started by hand on this phone just now: the camera takes over */ bgmTick(null, 0); if (AC && CC.eco !== 'off') AC.suspend().catch(() => {}); ticksRest(CC.eco === 'max' ? 60000 : CC.eco === 'mid' ? 30000 : 8000); clockLoop(); lockWake(); CAM.live();
   try { await camOpen(); await Promise.all([faLoad(faceMe.length > 0), acIsFresh() ? 0 : acFreshen(6000)]); } catch (e) { if (id === CAM.id && CAM.on) { camEnd(); toast(camErr(e), 9000); } return; }
   if (id === CAM.id && CAM.on) { CAM.seen = Date.now(); camTick(); }
 }
 function camEnd(all){   // all: ended by a tap, so the study clock stops too, whoever started it
   if (!CAM.on) return; if (camMine() && Date.now() - CAM.seen < CC.away*1000) CAM.seen = Date.now();
   if (all && st.run && !camMine() && !st.ff) { const s0 = st.runT0; stop(); logSession(s0, 'stop'); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} } else camRun(false);
-  CAM.on = false; CAM.id++; CAM.live(); clearTimeout(CAM.tm); clearTimeout(CAM.ck); camClose(); if (wake) { wake.release().catch(() => {}); wake = null; }
+  CAM.on = false; CAM.id++; CAM.live(); clearTimeout(CAM.tm); clearTimeout(CAM.ck); camClose(); ticksRest(0); if (AC && SND.on) AC.resume().catch(() => {}); if (CAM.parked) { CAM.parked = 0; requestAnimationFrame(frame); } if (wake) { wake.release().catch(() => {}); wake = null; }
   $('camon').hidden = true; document.body.classList.remove('cam'); camLock(0); lastDraw = 0; sPrev = null; ui(); setTimeout(resize, 30);
 }
 $('camr').onclick = e => {   // auto -> sideways -> the other way -> auto; the rest of the screen ends the mode
@@ -7397,6 +7422,7 @@ const camLock = on => { try { const o = screen.orientation; if (on) { const p = 
 
 /* the clock: black, drawn once a second at most, and it drifts a little so nothing burns into the screen */
 const CAM_TX = {load: '準備中…', wait: 'カメラを開いています…', find: '📷 さがしています…', rec: '● 記録中', away: '❚❚ 休止中（もどると自動で再開）', hand: '● 記録中（ボタンで始めた記録）', hold: '❚❚ 停止ボタンで停止中（席をはなれてもどると再開）', other: '登録した人ではないようです', full: '今日の分は全部クリアしました'};
+const camSec = () => CC.sec && CC.eco !== 'max', camDim = () => CC.eco !== 'off' && Date.now() - CAM.at > 20000;
 function clockPaint(cv, o){
   const w0 = cv.offsetWidth, h0 = cv.offsetHeight; if (!w0) return; const q = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w0*q), H = Math.round(h0*q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const x = cv.getContext('2d'), d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds(), C = CC.col, F = '-apple-system,"SF Pro Display","Hiragino Sans","Noto Sans JP",sans-serif', wide = W > H*1.15;
@@ -7408,17 +7434,18 @@ function clockPaint(cv, o){
     for (let i = 0; i < 60; i++) { const t = i*Math.PI/30, big = i % 5 === 0, r0 = R*(big ? .93 : .965); x.strokeStyle = C.t; x.globalAlpha = big ? .9 : .4; x.lineWidth = R*(big ? .014 : .007); x.beginPath(); x.moveTo(Math.sin(t)*r0, -Math.cos(t)*r0); x.lineTo(Math.sin(t)*R, -Math.cos(t)*R); x.stroke(); } x.globalAlpha = 1;
     x.fillStyle = C.t; x.font = `500 ${R*.15}px ${F}`; for (let i = 1; i <= 12; i++) { const t = i*Math.PI/6; x.fillText(i, Math.sin(t)*R*.79, -Math.cos(t)*R*.79 + R*.008); }
     const hand = (t, l, w, c, b) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(-Math.sin(t)*b, Math.cos(t)*b); x.lineTo(Math.sin(t)*l, -Math.cos(t)*l); x.stroke(); };
-    hand((h % 12 + m/60)*Math.PI/6, R*.5, R*.045, C.h, 0); hand((m + (CC.sec ? s/60 : 0))*Math.PI/30, R*.74, R*.03, C.m, 0); if (CC.sec) hand(s*Math.PI/30, R*.84, R*.011, C.s, R*.14); x.fillStyle = CC.sec ? C.s : C.m; x.beginPath(); x.arc(0, 0, R*.035, 0, 7); x.fill(); x.restore();
+    hand((h % 12 + m/60)*Math.PI/6, R*.5, R*.045, C.h, 0); hand((m + (camSec() ? s/60 : 0))*Math.PI/30, R*.74, R*.03, C.m, 0); if (camSec()) hand(s*Math.PI/30, R*.84, R*.011, C.s, R*.14); x.fillStyle = camSec() ? C.s : C.m; x.beginPath(); x.arc(0, 0, R*.035, 0, 7); x.fill(); x.restore();
     if (text && o.live) { const X = side ? W*.77 : W/2, Y = side ? H*.5 : H*.43 + R + (H*.57 - R)*.42, z = Math.min(side ? W*.1 : W*.14, H*.12); x.fillStyle = C.t; x.globalAlpha = .6; x.font = `500 ${z*.32}px ${F}`; x.fillText('今日の勉強時間', X, Y - z*.85); x.globalAlpha = 1; x.font = `300 ${z}px ${F}`; x.fillText(o.study, X, Y); }
   } else {
-    const big = h + ':' + two(m); let z = Math.min(W*.34, H*.5); x.font = `200 ${z}px ${F}`; const w0 = x.measureText(big).width, w1 = CC.sec ? z*.42 : 0; if (w0 + w1 > W*.9) { z *= W*.9/(w0 + w1); x.font = `200 ${z}px ${F}`; }
-    const wb = x.measureText(big).width, sw = CC.sec ? z*.4 : 0, X = (W - wb - sw)/2, Y = H*(text ? .44 : .5), cut = x.measureText(h + '').width, col = x.measureText(':').width; x.textAlign = 'left'; x.fillStyle = C.h; x.fillText(h + '', X, Y); x.fillStyle = C.t; x.fillText(':', X + cut, Y - z*.05); x.fillStyle = C.m; x.fillText(two(m), X + cut + col, Y);
-    if (CC.sec) { x.fillStyle = C.s; x.font = `300 ${z*.28}px ${F}`; x.fillText(two(s), X + wb + z*.07, Y + z*.21); } x.textAlign = 'center';
+    const big = h + ':' + two(m); let z = Math.min(W*.34, H*.5); x.font = `200 ${z}px ${F}`; const w0 = x.measureText(big).width, w1 = camSec() ? z*.42 : 0; if (w0 + w1 > W*.9) { z *= W*.9/(w0 + w1); x.font = `200 ${z}px ${F}`; }
+    const wb = x.measureText(big).width, sw = camSec() ? z*.4 : 0, X = (W - wb - sw)/2, Y = H*(text ? .44 : .5), cut = x.measureText(h + '').width, col = x.measureText(':').width; x.textAlign = 'left'; x.fillStyle = C.h; x.fillText(h + '', X, Y); x.fillStyle = C.t; x.fillText(':', X + cut, Y - z*.05); x.fillStyle = C.m; x.fillText(two(m), X + cut + col, Y);
+    if (camSec()) { x.fillStyle = C.s; x.font = `300 ${z*.28}px ${F}`; x.fillText(two(s), X + wb + z*.07, Y + z*.21); } x.textAlign = 'center';
     if (text) { const y2 = Math.min(z*.3, H*.11); x.fillStyle = C.t; x.globalAlpha = .6; x.font = `500 ${y2*.42}px ${F}`; x.fillText('今日の勉強時間', W/2, Y + z*.62); x.globalAlpha = 1; x.font = `300 ${y2}px ${F}`; x.fillText(o.study, W/2, Y + z*.62 + y2*.9); }
   }
+  if (o.live && camDim()) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, H); }   // half the light: on an OLED screen that is half the power
 }
-function clockDraw(){ if (!CAM.on) return; const ms = realMs(); clockPaint($('camc'), {live: 1, rec: st.run, face: CAM.saw, study: CC.sec ? fmt(ms) : fmtHM(ms)}); const t = CAM_TX[CAM.state] || '', hint = Date.now() - CAM.at < 8000 ? '画面をタップすると、記録もいっしょに終わります' : ''; putT('cams', t); putT('camh', hint); $('cams').className = CAM.state; }
-function clockLoop(){ clearTimeout(CAM.ck); if (!CAM.on || document.visibilityState !== 'visible') return; clockDraw(); CAM.ck = setTimeout(clockLoop, CC.sec || Date.now() - CAM.at < 12000 ? 1005 - Date.now() % 1000 : 10000); }
+function clockDraw(){ if (!CAM.on) return; const ms = realMs(); clockPaint($('camc'), {live: 1, rec: st.run, face: CAM.saw, study: camSec() ? fmt(ms) : fmtHM(ms)}); const t = CAM_TX[CAM.state] || '', hint = Date.now() - CAM.at < 8000 ? '画面をタップすると、記録もいっしょに終わります' : ''; putT('cams', t); putT('camh', hint); $('cams').className = CAM.state; $('camon').classList.toggle('dim', camDim()); }
+function clockLoop(){ clearTimeout(CAM.ck); if (!CAM.on || document.visibilityState !== 'visible') return; clockDraw(); CAM.ck = setTimeout(clockLoop, camSec() ? 1005 - Date.now() % 1000 : Math.min(60050 - Date.now() % 60000, Date.now() - CAM.at < 8000 ? 8050 - (Date.now() - CAM.at) : camDim() ? 6e4 : Math.max(50, 20050 - (Date.now() - CAM.at)))); }
 addEventListener('resize', () => { if (CAM.on) { camTurn(); setTimeout(() => { camTurn(); clockDraw(); }, 80); } });
 
 /* the sheet with the settings */
@@ -7429,15 +7456,15 @@ function camSheet(){
   $('camset').innerHTML = `<section class="card2"><h3>顔の登録</h3><p class="vsn" id="enrt">${faceMe.length ? '✅ 登録ずみ。登録した人がうつっているときだけ記録します。' : 'まだ登録していません。このままだと、だれの顔でも記録が始まります。'}</p>
     <div class="row" id="enrb"><button class="pill pri" data-en="new">${faceMe.length ? '登録しなおす' : '顔を登録する'}</button>${faceMe.length ? `${faceMe.length < 20 ? '<button class="pill" data-en="more">追加でおぼえる</button>' : ''}<button class="pill" data-en="del">消す</button>` : ''}</div>
     <p class="vsn">顔の特ちょうの数字だけをこの端末に保存します。写真や映像は保存も送信もしません。${faceMe.length ? '「追加でおぼえる」は、メガネやマスクのときに使えます。' : ''}</p></section>
-  <section class="card2"><h3>カメラ</h3>${camSeg('face', [['user', 'インカメ'], ['environment', '外カメ']])}<p class="vsn">確認する間かく（長いほど電池にやさしい）</p>${camSeg('every', [[1, '1秒'], [2, '2秒'], [5, '5秒']])}<p class="vsn">席をはなれて、この時間がたったら止める（いなかった分は記録に入りません）</p>${camSeg('away', [[30, '30秒'], [60, '1分'], [180, '3分'], [300, '5分']])}</section>
+  <section class="card2"><h3>カメラ</h3>${camSeg('face', [['user', 'インカメ'], ['environment', '外カメ']])}<p class="vsn">電池の節約</p>${camSeg('eco', [['max', '超省エネ'], ['mid', '省エネ'], ['off', 'なし']])}<p class="vsn">${CC.eco === 'max' ? `カメラは${camGap()}秒に1回、一瞬だけつけて確認します。時計は1分に1回だけ動き、20秒後に暗くなります。席を立ったり、もどったりしたことに気づくのが${camGap()}秒ほどおそくなります。` : CC.eco === 'mid' ? 'カメラは1番おそい速さでつけたまま、5秒に1回確認します。時計は20秒後に暗くなります。' : '選んだ間かくで確認します。電池はいちばん減ります。'}</p>${CC.eco === 'off' ? camSeg('every', [[1, '1秒'], [2, '2秒'], [5, '5秒']]) : ''}<p class="vsn">席をはなれて、この時間がたったら止める（いなかった分は記録に入りません）</p>${camSeg('away', [[30, '30秒'], [60, '1分'], [180, '3分'], [300, '5分']])}</section>
   <section class="card2"><h3>時計</h3>${camSeg('style', [['face', '顔で切りかえ'], ['rec', '記録で切りかえ'], ['analog', 'アナログ'], ['digital', 'デジタル']])}${au ? `<p class="vsn">${CC.style === 'face' ? '顔が見えている間はアナログ、見えていない間はデジタルになります。' : '記録している間はアナログ、止まっている間はデジタルになります。'}</p>` : ''}
     <p class="vsn">画面の向き</p>${camSeg('rot', [['auto', '自動'], ['land', '横'], ['land2', '横（逆向き）']])}<p class="vsn">「自動」はスマホの向きに合わせます。画面の向きをロックしているときは「横」を選んでください。測定中も右下の「⟳ 向き」で変えられます。</p>
     <div class="campal">${CAM_PAL.map((p, i) => `<button data-pal="${i}" style="color:${p[1]}">${p[0]}</button>`).join('')}</div>
     <div class="camcol">${[['h', dg ? '時' : au ? '短い針・時' : '短い針'], ['m', dg ? '分' : au ? '長い針・分' : '長い針'], ['s', dg ? '秒' : au ? '秒' : '秒の針'], ['t', dg ? 'ほかの文字' : au ? '数字・文字' : '数字・目もり']].map(([k, n]) => `<label><input type="color" data-col="${k}" value="${CC.col[k]}">${n}</label>`).join('')}</div>
-    <label class="setr"><span>秒を表示</span><input type="checkbox" data-chk="sec" ${CC.sec ? 'checked' : ''}></label><label class="setr"><span>今日の勉強時間を表示</span><input type="checkbox" data-chk="study" ${CC.study ? 'checked' : ''}></label></section>`;
+    ${CC.eco === 'max' ? '' : `<label class="setr"><span>秒を表示</span><input type="checkbox" data-chk="sec" ${CC.sec ? 'checked' : ''}></label>`}<label class="setr"><span>今日の勉強時間を表示</span><input type="checkbox" data-chk="study" ${CC.study ? 'checked' : ''}></label></section>`;
   camPreview();
 }
-function camPreview(){ clearTimeout(cprev); if ($('camsh').hidden) return; const ms = realMs(); clockPaint($('camp'), {rec: Date.now() % 6000 < 3000, face: Date.now() % 6000 < 3000, study: CC.sec ? fmt(ms) : fmtHM(ms)}); cprev = setTimeout(camPreview, 1005 - Date.now() % 1000); }
+function camPreview(){ clearTimeout(cprev); if ($('camsh').hidden) return; const ms = realMs(); clockPaint($('camp'), {rec: Date.now() % 6000 < 3000, face: Date.now() % 6000 < 3000, study: camSec() ? fmt(ms) : fmtHM(ms)}); cprev = setTimeout(camPreview, 1005 - Date.now() % 1000); }
 $('camb').onclick = () => { $('camsh').hidden = false; camSheet(); };
 const camShut = () => { enrStop(); $('camsh').hidden = true; clearTimeout(cprev); };
 $('camx').onclick = camShut; $('camsh').onclick = e => { if (e.target.id === 'camsh') camShut(); };
