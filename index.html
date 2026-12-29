@@ -57,7 +57,7 @@ canvas{display:block;width:100%;height:100%}
 .banner span,.title span{font-weight:800;font-size:clamp(13px,2.8vw,18px);text-shadow:0 2px 0 rgba(30,20,60,.55)}
 .title{background:rgba(15,10,35,.35)}
 .title b{font-size:clamp(22px,6vw,44px);font-weight:900;letter-spacing:.08em;text-shadow:0 3px 0 rgba(30,20,60,.6)}
-.hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(20,16,40,.62);color:#fff;
+.hint{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);background:rgba(20,16,40,.62);color:#fff;
   padding:8px 14px;border-radius:999px;font-size:clamp(12px,2.6vw,15px);font-weight:600;white-space:nowrap;transition:opacity .4s;pointer-events:none}
 .hint.off{opacity:0}
 
@@ -298,14 +298,16 @@ canvas{display:block;width:100%;height:100%}
 #camen{background:var(--card);border-radius:16px;padding:12px;text-align:center}#camen p{margin:10px 0;font-weight:600}#camv{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;background:#000}#camv.mir{transform:scaleX(-1)}
 #camon{position:fixed;inset:0;z-index:200;background:#000;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #camon.turn{inset:auto;left:50%;top:50%}#camon canvas{position:absolute;inset:0}#camon #camv{position:absolute;left:0;bottom:0;width:4px;height:4px;opacity:.02;border-radius:0}
-#camon p{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#8a8a92;font-size:13px}#cams{top:calc(16px + env(safe-area-inset-top,0px))}#cams.rec,#cams.hand{color:#30d158}#cams.other{color:#ff9f0a}#camh{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#camr{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:999px;background:#1c1c20;color:#8a8a92;font-size:13px;font-weight:600}
+#camon p{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#8a8a92;font-size:13px}#cams{top:calc(16px + env(safe-area-inset-top,0px))}#cams.rec,#cams.hand{color:#30d158}#cams.other{color:#ff9f0a}#camon #camh{left:18px;right:124px;text-align:left}#camh{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 body.cam{background:#000;overflow:hidden}body.cam>.wrap,body.cam>.nav{visibility:hidden}
 /* theater (full screen) */
 .thv{position:absolute;right:66px;bottom:8px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(20,16,40,.55);color:#fff}
-.thc{display:none}
-body.theater{overflow:hidden}
+.thl{right:136px}.thc{display:none}
+body.theater{overflow:hidden}body.theater .hint{bottom:66px}
 body.theater .stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;z-index:60}
-body.theater .nav{display:none}
+body.theater.turn .stage{inset:auto;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+body.theater .nav,body.theater .thv{display:none}
 body.theater .thc{display:flex;position:absolute;left:10px;bottom:10px;z-index:4;align-items:center;gap:10px;background:rgba(20,16,40,.55);border-radius:999px;padding:6px 6px 6px 14px;color:#fff}
 .thc b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:300;letter-spacing:.02em}
 .thc button{border-radius:999px;padding:8px 16px;font-weight:700;background:var(--go);color:#fff}
@@ -330,7 +332,8 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
     <div class="toast" id="toast"></div>
     <button class="fpv" id="fpv" aria-label="視点を切りかえる">👁 視点</button>
     <button class="thv" id="thv" aria-label="全画面">⛶ 全画面</button>
-    <div class="thc"><b id="tt2">0:00</b><button id="go2">開始</button><button id="thx" style="background:rgba(255,255,255,.2)">✕</button></div>
+    <button class="thv thl" id="thl" aria-label="横画面にする">⟳ 横画面</button>
+    <div class="thc"><b id="tt2">0:00</b><button id="go2">開始</button><button id="thr" aria-label="縦と横を切りかえる" style="background:rgba(255,255,255,.2)">⟳</button><button id="thx" style="background:rgba(255,255,255,.2)">✕</button></div>
     <div class="banner" id="ban"><b id="banb">STAGE CLEAR!</b><span id="bans"></span></div>
   </div>
 
@@ -412,6 +415,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
         <div class="setr" style="flex-wrap:wrap"><span>画質<br><small style="color:var(--sub)">スマホが重い・熱いときは「軽量」。「超」と「極」は3Dエンジンで景色を丸ごと計算します。「神」はレイトレーシング（光を1本ずつ追う計算）つきで、性能のいいPC専用です。上げるほど電池を使い、重い端末では自動で軽くします</small></span><div class="tabs2" id="hdb" style="width:100%"><button data-hd="-1">軽量</button><button data-hd="0" class="on">ふつう</button><button data-hd="1">高</button><button data-hd="2">超</button><button data-hd="3">極</button><button data-hd="4">神</button></div><div id="hdwhy" hidden></div></div>
         <div class="setr"><span>見え方</span><button class="pill" id="fpv2">横から見る</button></div>
         <div class="setr"><span>全画面で見る<br><small style="color:var(--sub)">スマホを横にすると自動で全画面</small></span><button class="pill" id="thv2">全画面にする</button></div>
+        <div class="setr"><span>横画面にする<br><small style="color:var(--sub)">「画面の向きロック」がオンでも横になります</small></span><button class="pill" id="thl2">横画面にする</button></div>
       </section>
       <section class="card2" id="notibox"></section>
     </div>
@@ -459,7 +463,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
     <div id="camset"></div>
   </div>
 </div>
-<div id="camon" hidden><canvas id="camc"></canvas><p id="cams"></p><p id="camh"></p></div>
+<div id="camon" hidden><canvas id="camc"></canvas><p id="cams"></p><p id="camh"></p><button id="camr" aria-label="画面の向きを変える">⟳ 向き</button></div>
 <div class="sheet" id="shop" hidden>
   <div class="sh-in" role="dialog" aria-label="ショップ">
     <div class="shead">
@@ -1686,7 +1690,7 @@ function safeS(L, s){
 /* ---------- drawing: world ---------- */
 let SC = 1, VW = 320, dpr = 1, now = 0, L = null, lowRes = 1;
 function resize(){
-  const r = cv.getBoundingClientRect(); dpr = Math.min(liteOn ? 1.25 : 2, devicePixelRatio || 1)*(hdOn ? 1 : lowRes);
+  const b = cv.getBoundingClientRect(), r = document.body.classList.contains('turn') ? {width: b.height, height: b.width} : b; dpr = Math.min(liteOn ? 1.25 : 2, devicePixelRatio || 1)*(hdOn ? 1 : lowRes);
   let dp = dpr; if (hdLive()) { dp = Math.min(3, Math.max(HD.el > 3 ? 1.8 : 1.5, devicePixelRatio || 1))*HD.q; const mp = r.width*r.height*dp*dp, cap = HD.el > 3 ? 4.6e6 : HD.el > 2 ? 3.4e6 : 2.3e6; if (mp > cap) dp *= Math.sqrt(cap/mp); }   // high-quality mode: sharper, within what the GPU can fill
   cv.width = Math.max(1, Math.round(r.width*dp)); cv.height = Math.max(1, Math.round(r.height*dp));
   SC = cv.height / VH; VW = cv.width / SC;
@@ -5968,7 +5972,7 @@ function setSpec(k){
 document.addEventListener('click', e => { const b = e.target.closest('[data-spec]'); if (b) setSpec(spec === b.dataset.spec ? null : b.dataset.spec); });
 $('specx').onclick = () => setSpec(null);
 $('cv').addEventListener('click', e => {   // tapping a ghost or its name tag on the stage
-  const r = $('cv').getBoundingClientRect(), x = (e.clientX - r.left)/r.width*VW, y = (e.clientY - r.top)/r.height*VH;
+  const r = $('cv').getBoundingClientRect(), tn = document.body.classList.contains('turn'), x = (tn ? (e.clientY - r.top)/r.height : (e.clientX - r.left)/r.width)*VW, y = (tn ? (r.right - e.clientX)/r.width : (e.clientY - r.top)/r.height)*VH;
   const h = ghostHits.find(g => x >= g.x - 4 && x <= g.x + g.w + 4 && y >= g.y - 4 && y <= g.y + g.h + 4);
   if (h) setSpec(h.k);
 });
@@ -6230,10 +6234,16 @@ $('nav').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { showT
 /* ---------- full screen (theater) ---------- */
 let thUser = null;   // null = follow the phone's orientation
 const landShort = () => matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-function setTheater(on){ document.body.classList.toggle('theater', on); setTimeout(() => { resize(); try { lastDraw = 0; } catch (e) {} }, 30); }
+/* sideways by force: ask the phone to turn its screen; where that is not allowed (rotation lock, iPhone) the picture itself is turned */
+let thTurn = false;
+const scrLock = k => { try { const o = screen.orientation; if (!k) return o.unlock(); const p = o.lock(k); if (p) p.catch(() => {}); } catch (e) {} };
+const thLand = on => { thTurn = on; scrLock(on ? 'landscape' : ''); };
+function setTheater(on){ document.body.classList.toggle('theater', on); document.body.classList.toggle('turn', on && thTurn && innerHeight > innerWidth); setTimeout(() => { resize(); try { lastDraw = 0; } catch (e) {} }, 30); }
 function autoTheater(){ setTheater(thUser != null ? thUser : landShort()); }
 $('thv').onclick = $('thv2').onclick = () => { thUser = true; setTheater(true); };
-$('thx').onclick = () => { thUser = false; setTheater(false); };
+$('thl').onclick = $('thl2').onclick = () => { thLand(true); thUser = true; setTheater(true); };
+$('thr').onclick = () => { thLand(!thTurn); thUser = true; setTheater(true); };
+$('thx').onclick = () => { if (thTurn) thLand(false); thUser = false; setTheater(false); };
 $('go2').onclick = () => $('go').click();
 addEventListener('resize', () => { if (thUser === false && !landShort()) thUser = null; autoTheater(); });
 autoTheater();
@@ -7311,6 +7321,9 @@ function camEnd(all){   // all: ended by a tap, so the study clock stops too, wh
   CAM.on = false; CAM.id++; CAM.live(); clearTimeout(CAM.tm); clearTimeout(CAM.ck); camClose(); if (wake) { wake.release().catch(() => {}); wake = null; }
   $('camon').hidden = true; document.body.classList.remove('cam'); camLock(0); lastDraw = 0; sPrev = null; ui(); setTimeout(resize, 30);
 }
+$('camr').onclick = e => {   // auto -> sideways -> the other way -> auto; the rest of the screen ends the mode
+  e.stopPropagation(); const seen = CC.rot; CC.rot = seen === 'auto' ? 'land' : seen === 'land' ? 'land2' : 'auto'; camKeep(); camLock(1); camTurn(); clockDraw();
+};
 $('camon').onclick = e => { e.stopPropagation(); if (Date.now() - CAM.at < 700) return; camEnd(1); toast(`カメラ測定と勉強の記録を終わりました。今日の勉強時間は ${fmt(realMs())}`, 5000); };
 document.addEventListener('visibilitychange', () => {   // a phone that sleeps cannot see: stop, and look again when it is back
   if (!CAM.on) return;
@@ -7362,7 +7375,7 @@ function camSheet(){
     <p class="vsn">顔の特ちょうの数字だけをこの端末に保存します。写真や映像は保存も送信もしません。${faceMe.length ? '「追加でおぼえる」は、メガネやマスクのときに使えます。' : ''}</p></section>
   <section class="card2"><h3>カメラ</h3>${camSeg('face', [['user', 'インカメ'], ['environment', '外カメ']])}<p class="vsn">確認する間かく（長いほど電池にやさしい）</p>${camSeg('every', [[1, '1秒'], [2, '2秒'], [5, '5秒']])}<p class="vsn">席をはなれて、この時間がたったら止める（いなかった分は記録に入りません）</p>${camSeg('away', [[30, '30秒'], [60, '1分'], [180, '3分'], [300, '5分']])}</section>
   <section class="card2"><h3>時計</h3>${camSeg('style', [['auto', '自動で切りかえ'], ['analog', 'アナログ'], ['digital', 'デジタル']])}${CC.style === 'auto' ? '<p class="vsn">記録している間はアナログ、止まっている間はデジタルになります。</p>' : ''}
-    <p class="vsn">画面の向き</p>${camSeg('rot', [['auto', '自動'], ['land', '横'], ['land2', '横（逆向き）']])}<p class="vsn">「自動」はスマホの向きに合わせます。画面の向きをロックしているときは「横」を選んでください。</p>
+    <p class="vsn">画面の向き</p>${camSeg('rot', [['auto', '自動'], ['land', '横'], ['land2', '横（逆向き）']])}<p class="vsn">「自動」はスマホの向きに合わせます。画面の向きをロックしているときは「横」を選んでください。測定中も右下の「⟳ 向き」で変えられます。</p>
     <div class="campal">${CAM_PAL.map((p, i) => `<button data-pal="${i}" style="color:${p[1]}">${p[0]}</button>`).join('')}</div>
     <div class="camcol">${[['h', dg ? '時' : au ? '短い針・時' : '短い針'], ['m', dg ? '分' : au ? '長い針・分' : '長い針'], ['s', dg ? '秒' : au ? '秒' : '秒の針'], ['t', dg ? 'ほかの文字' : au ? '数字・文字' : '数字・目もり']].map(([k, n]) => `<label><input type="color" data-col="${k}" value="${CC.col[k]}">${n}</label>`).join('')}</div>
     <label class="setr"><span>秒を表示</span><input type="checkbox" data-chk="sec" ${CC.sec ? 'checked' : ''}></label><label class="setr"><span>今日の勉強時間を表示</span><input type="checkbox" data-chk="study" ${CC.study ? 'checked' : ''}></label></section>`;
