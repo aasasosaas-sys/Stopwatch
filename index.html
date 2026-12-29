@@ -298,7 +298,7 @@ canvas{display:block;width:100%;height:100%}
 #camen{background:var(--card);border-radius:16px;padding:12px;text-align:center}#camen p{margin:10px 0;font-weight:600}#camv{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;background:#000}#camv.mir{transform:scaleX(-1)}
 #camon{position:fixed;inset:0;z-index:200;background:#000;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #camon canvas{position:absolute;inset:0}#camon #camv{position:absolute;left:0;bottom:0;width:4px;height:4px;opacity:.02;border-radius:0}
-#camon p{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#8a8a92;font-size:13px}#cams{top:calc(16px + env(safe-area-inset-top,0px))}#cams.rec{color:#30d158}#cams.other{color:#ff9f0a}#camh{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#camon p{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#8a8a92;font-size:13px}#cams{top:calc(16px + env(safe-area-inset-top,0px))}#cams.rec,#cams.hand{color:#30d158}#cams.other{color:#ff9f0a}#camh{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 body.cam{background:#000;overflow:hidden}body.cam>.wrap,body.cam>.nav{visibility:hidden}
 /* theater (full screen) */
 .thv{position:absolute;right:66px;bottom:8px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(20,16,40,.55);color:#fff}
@@ -453,7 +453,7 @@ body.theater .specb{position:fixed;top:8px;left:8px;right:8px;z-index:61;margin:
 <div class="sheet" id="camsh" hidden>
   <div class="sh-in" role="dialog" aria-label="カメラで測定">
     <div class="shead"><div class="sh-top"><b>カメラで測定</b><button class="pill" id="camx">閉じる</button></div><canvas id="camp"></canvas></div>
-    <p class="sh-note">顔が見えたら記録スタート、席をはなれたら止まります。画面をタップすると終わりです。</p>
+    <p class="sh-note">顔が見えたら記録スタート、席をはなれたら止まります。画面をタップすると終わりです。ほかの端末とは同じ1つの時計なので、二重には数えません。</p>
     <button class="act" id="camgo">測定を始める</button>
     <div id="camen" hidden><video id="camv" playsinline muted autoplay></video><p id="enrs"></p><div class="bar"><i id="enrp"></i></div></div>
     <div id="camset"></div>
@@ -5243,8 +5243,8 @@ const LOOK = () => lookOf(bank.eq, champW(), bank.vsAwards || 0);
 const stageLabel = (o, si) => stageName(si) + ' ' + VAR[vIn(o, si)];
 const stg = si => getStage(si, vIn(st, si));
 try { st = JSON.parse(localStorage.getItem('quest-day')); } catch (e) {}
-const CAM = {on: false, id: 0, seen: 0};   // measuring with the camera (see camStart)
-try { const k = +localStorage.getItem('quest-cam-live'); if (k) { localStorage.removeItem('quest-cam-live'); if (st && st.run && !st.ff) { st.acc = Math.max(0, st.acc + (Math.min(k, Date.now()) - st.t0)*(st.mult || 1)); st.run = false; st.runT0 = 0; st.stopAt = st.act = k; localStorage.setItem('quest-day', JSON.stringify(st)); } } } catch (e) {}   // the app was closed while the camera was measuring: count up to the last look
+const CAM = {on: false, id: 0, seen: 0, me: Math.random().toString(36).slice(2, 10)};   // measuring with the camera (see camStart)
+try { const [k0, who] = (localStorage.getItem('quest-cam-live') || '').split(' '), k = +k0; if (k) { localStorage.removeItem('quest-cam-live'); if (st && st.run && !st.ff && st.cam === who) { st.cam = 0; st.acc = Math.max(0, st.acc + (Math.min(k, Date.now()) - st.t0)*(st.mult || 1)); st.run = false; st.runT0 = 0; st.stopAt = st.act = k; localStorage.setItem('quest-day', JSON.stringify(st)); } } } catch (e) {}   // the app was closed while the camera was measuring: count up to the last look
 if (st) { st.done = st.done || 0; st.doneCoins = st.doneCoins || 0; st.base = st.base || 0; if (!st.draw) { st.draw = Array(NST).fill(0); st.drawSeen = true; } }
 const save = () => { try { localStorage.setItem('quest-day', JSON.stringify(st)); } catch (e) {} onSaved(); };
 const dayLen = o => (NST - o.base)*STAGE;
@@ -5299,12 +5299,12 @@ function raceReset(rn){
   if (st.run) commit();
   const sm = daySummary(st), wait = atkKeep();
   bank.last = sm; bank.earned += sm.coins; bank.base = 0; if (sm.ms > 0) statsQueue(sm); saveBank();
-  const wasRun = st.run, wasNight = st.night;
+  const wasRun = st.run, wasNight = st.night, wasCam = st.cam;
   st = fresh(0, wasNight && !wasRun ? wasNight : null);
   try { st.draw = roomDraw(roomCodeLS(), dayKey() + ':' + rn); } catch (e) {}
   st.drawSeen = true;                       // a new race shouldn't pop the lottery over your study
   st.raceNo = rn; if (wait.length) st.atkQ = wait;
-  if (wasRun) { st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); }
+  if (wasRun) { st.cam = wasCam; st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); }
   save();
   try { vsPushNow(); } catch (e) {}
 }
@@ -5320,12 +5320,12 @@ const dayEndOf = d => { const [y, m, dd] = String(d).split('-').map(Number); con
 function rollover(){
   if (st.d === dayKey()) return null;
   if (!st.acc && !st.run && !st.ff) { st = fresh(st.base, st.night); save(); return null; }
-  const end = dayEndOf(st.d), keepRun = st.run && !st.ff, wasNight = st.night;
+  const end = dayEndOf(st.d), keepRun = st.run && !st.ff, wasNight = st.night, wasCam = st.cam;
   if (st.ff) { st.acc = st.ff.target; st.mult = st.ff.prev || 1; st.ff = null; st.run = false; }
   else if (st.run) { st.acc = Math.min(dayLen(st)*1000, st.acc + Math.max(0, Math.min(end, Date.now()) - st.t0)*(st.mult || 1)); st.run = false; st.stopAt = end; }
   const sm = finishDay();
   if (wasNight && !keepRun) { st.night = wasNight; save(); }   // already asleep at the inn: the scene just carries on
-  if (keepRun) { const t0 = Math.max(end, new Date().setHours(0, 0, 0, 0)); st.night = null; st.run = true; st.t0 = t0; st.runT0 = t0; st.act = t0; st.stopAt = t0; save(); try { vsPushNow(); } catch (e) {} }
+  if (keepRun) { const t0 = Math.max(end, new Date().setHours(0, 0, 0, 0)); st.night = null; st.cam = wasCam; st.run = true; st.t0 = t0; st.runT0 = t0; st.act = t0; st.stopAt = t0; save(); try { vsPushNow(); } catch (e) {} }
   return sm;
 }
 let pendingSummary = null;
@@ -5357,14 +5357,14 @@ function beginResume(){
 let wake = null;
 const lockWake = async () => { try { if ((st.run || CAM.on) && navigator.wakeLock && !(wake && !wake.released) && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
 document.addEventListener('visibilitychange', lockWake);
-function stop(){ commit(); st.run = false; st.runT0 = 0; st.stopAt = Date.now(); st.act = Date.now(); if (wake && !CAM.on) { wake.release().catch(()=>{}); wake = null; } }
+function stop(){ commit(); st.run = false; st.runT0 = 0; st.stopAt = Date.now(); st.act = Date.now(); st.cam = 0; if (wake && !CAM.on) { wake.release().catch(()=>{}); wake = null; } }
 function toggle(){
   if (st.ff) return;
   if (st.run) { const _s = st.runT0; stop(); logSession(_s, 'stop'); sfx('stop'); }
   else {
     if (studyMs() >= dayLen(st)*1000) return;
     if (st.night) st.night = null; else beginResume();
-    st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); lockWake();
+    st.run = true; st.t0 = Date.now(); st.runT0 = Date.now(); st.act = Date.now(); st.cam = CAM.on ? CAM.me : 0; CAM.hand = st.runT0; lockWake();
     audio(); sfx(st.resume && st.resume.kind === 'tea' ? 'hurry' : 'start');
   }
   save(); ui(); acNow();
@@ -6088,7 +6088,7 @@ function applyMem(m){
   if (!st.draw) { st.draw = Array(NST).fill(0); st.drawSeen = true; }
   st.mult = st.ff ? st.mult : 1;
   saveBank(); save(); ui();
-  if (st.run) lockWake(); else if (wake) { wake.release().catch(() => {}); wake = null; }
+  if (st.run || CAM.on) lockWake(); else if (wake) { wake.release().catch(() => {}); wake = null; }
   if (!$('shop').hidden) shopRender();
 }
 async function acSync(){
@@ -7260,12 +7260,15 @@ async function camLook(who){
 
 /* the mode itself */
 function camSay(s){ CAM.state = s; clockDraw(); }
+/* One clock is shared by all the devices of an account. The camera only stops what the camera started (st.cam);
+   a clock started by hand, here or on another device, is left alone. When someone presses stop elsewhere, the camera waits until the person has left and come back. */
+const camMine = () => st.run && st.cam === CAM.me;
 function camRun(on){   // start or stop the study clock; the time nobody was there is taken off
   if (on) { if (st.run || st.ff || studyMs() >= dayLen(st)*1000) return; toggle(); }
-  else if (st.run) { const at = Math.min(Date.now(), CAM.seen || Date.now()), s0 = st.runT0; commit(); st.acc = Math.max(0, st.acc - (Date.now() - at)); stop(); if (at > s0) logSession(s0, 'cam', at); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} }
-  CAM.live();
+  else if (camMine()) { const at = Math.min(Date.now(), CAM.seen || Date.now()), s0 = st.runT0; commit(); st.acc = Math.max(0, st.acc - (Date.now() - at)); stop(); if (at > s0) logSession(s0, 'cam', at); save(); ui(); acNow(); try { vsPushNow(); } catch (e) {} }
+  CAM.ran = st.run; CAM.live();
 }
-CAM.live = () => { try { CAM.on && st.run ? localStorage.setItem('quest-cam-live', String(CAM.seen || Date.now())) : localStorage.removeItem('quest-cam-live'); } catch (e) {} };
+CAM.live = () => { try { CAM.on && camMine() ? localStorage.setItem('quest-cam-live', (CAM.seen || Date.now()) + ' ' + CAM.me) : localStorage.removeItem('quest-cam-live'); } catch (e) {} };
 async function camTick(){
   const id = CAM.id; if (!CAM.on || document.visibilityState !== 'visible') return;
   const t0 = Date.now();
@@ -7274,12 +7277,12 @@ async function camTick(){
     if (camShot(480)) {
       const mv = camMove(), who = faceMe.length > 0 && (!st.run || t0 - CAM.whoAt > 20000 || CAM.bad > 0);   // who it is: until the clock runs, then every 20 s
       const r = await camLook(who); if (id !== CAM.id || !CAM.on || document.visibilityState !== 'visible') return;
-      const t = Date.now(); CAM.errs = 0;
-      if (r === 'me') { if (who) CAM.whoAt = t; CAM.bad = 0; CAM.seen = CAM.faceAt = t; camRun(true); }
+      const t = Date.now(); CAM.errs = 0; if (st.run) CAM.hold = 0; else if (CAM.ran) CAM.hold = t; CAM.ran = st.run;   // it stopped, but not by the camera
+      if (r === 'me') { if (who) CAM.whoAt = t; CAM.bad = 0; CAM.seen = CAM.faceAt = t; if (CAM.hold) CAM.hold = t; else camRun(true); }
       else if (r === 'other') CAM.bad = Math.min(6, CAM.bad + 1);
-      else { CAM.bad = Math.max(0, CAM.bad - 1); if (st.run && mv > .012 && t - CAM.faceAt < 900000 && CAM.bad < 3) CAM.seen = t; }   // looking down at the desk: no face, but someone is moving
-      if (st.run && t - CAM.seen >= CC.away*1000) camRun(false);
-      CAM.live(); camSay(st.run ? 'rec' : studyMs() >= dayLen(st)*1000 ? 'full' : r === 'other' ? 'other' : CAM.faceAt ? 'away' : 'find');
+      else { CAM.bad = Math.max(0, CAM.bad - 1); if ((st.run || CAM.hold) && mv > .012 && t - CAM.faceAt < 900000 && CAM.bad < 3) { CAM.seen = t; if (CAM.hold) CAM.hold = t; } }   // looking down at the desk: no face, but someone is moving
+      if (st.run && t - CAM.seen >= CC.away*1000) camRun(false); if (CAM.hold && t - CAM.hold >= CC.away*1000) CAM.hold = 0;
+      CAM.live(); camSay(st.run ? camMine() ? 'rec' : 'hand' : studyMs() >= dayLen(st)*1000 ? 'full' : r === 'other' ? 'other' : CAM.hold ? 'hold' : CAM.faceAt ? 'away' : 'find');
     }
   } catch (e) {
     if (id !== CAM.id || !CAM.on) return;
@@ -7290,26 +7293,26 @@ async function camTick(){
 }
 async function camStart(){
   if (CAM.on || st.ff) return;
-  CAM.on = true; CAM.id++; const id = CAM.id; Object.assign(CAM, {seen: Date.now(), faceAt: 0, whoAt: 0, bad: 0, errs: 0, at: Date.now(), state: 'load'}); camPrev = null;
-  $('camon').prepend(camVid); $('camsh').hidden = true; $('camon').hidden = false; document.body.classList.add('cam'); bgmTick(null, 0); clockLoop(); lockWake(); CAM.live();
+  CAM.on = true; CAM.id++; const id = CAM.id; Object.assign(CAM, {seen: Date.now(), faceAt: 0, whoAt: 0, bad: 0, errs: 0, hold: 0, ran: st.run, at: Date.now(), state: 'load'}); camPrev = null;
+  $('camon').prepend(camVid); $('camsh').hidden = true; $('camon').hidden = false; document.body.classList.add('cam'); if (st.run && st.runT0 === CAM.hand) { st.cam = CAM.me; save(); }   /* started by hand on this phone just now: the camera takes over */ bgmTick(null, 0); clockLoop(); lockWake(); CAM.live();
   try { await camOpen(); await faLoad(faceMe.length > 0); } catch (e) { if (id === CAM.id && CAM.on) { camEnd(); toast(camErr(e), 9000); } return; }
   if (id === CAM.id && CAM.on) { CAM.seen = Date.now(); camTick(); }
 }
 function camEnd(){
-  if (!CAM.on) return; const was = st.run; if (was && Date.now() - CAM.seen < CC.away*1000) CAM.seen = Date.now();
+  if (!CAM.on) return; if (camMine() && Date.now() - CAM.seen < CC.away*1000) CAM.seen = Date.now();
   camRun(false); CAM.on = false; CAM.id++; CAM.live(); clearTimeout(CAM.tm); clearTimeout(CAM.ck); camClose(); if (wake) { wake.release().catch(() => {}); wake = null; }
   $('camon').hidden = true; document.body.classList.remove('cam'); lastDraw = 0; sPrev = null; ui(); setTimeout(resize, 30);
 }
-$('camon').onclick = e => { e.stopPropagation(); if (Date.now() - CAM.at < 700) return; camEnd(); toast(`カメラ測定を終わりました。今日の勉強時間は ${fmt(realMs())}`, 5000); };
+$('camon').onclick = e => { e.stopPropagation(); if (Date.now() - CAM.at < 700) return; camEnd(); toast(`カメラ測定を終わりました。今日の勉強時間は ${fmt(realMs())}${st.run ? '（ボタンで始めた記録は続いています）' : ''}`, 5000); };
 document.addEventListener('visibilitychange', () => {   // a phone that sleeps cannot see: stop, and look again when it is back
   if (!CAM.on) return;
   if (document.visibilityState === 'hidden') { clearTimeout(CAM.tm); CAM.id++; if (Date.now() - CAM.seen < CC.away*1000) CAM.seen = Date.now(); camRun(false); camClose(); }
   else { clearTimeout(CAM.tm); CAM.id++; CAM.seen = Date.now(); CAM.whoAt = 0; CAM.bad = 0; camPrev = null; camSay('wait'); lockWake(); clockLoop(); faLoad(faceMe.length > 0).then(camTick, () => {}); }
 });
-addEventListener('pagehide', () => { if (CAM.on && st.run) camRun(false); });
+addEventListener('pagehide', () => { if (CAM.on) camRun(false); });
 
 /* the clock: black, drawn once a second at most, and it drifts a little so nothing burns into the screen */
-const CAM_TX = {load: '準備中…', wait: 'カメラを開いています…', find: '📷 さがしています…', rec: '● 記録中', away: '❚❚ 休止中（もどると自動で再開）', other: '登録した人ではないようです', full: '今日の分は全部クリアしました'};
+const CAM_TX = {load: '準備中…', wait: 'カメラを開いています…', find: '📷 さがしています…', rec: '● 記録中', away: '❚❚ 休止中（もどると自動で再開）', hand: '● 記録中（ボタンで始めた記録）', hold: '❚❚ 停止ボタンで停止中（席をはなれてもどると再開）', other: '登録した人ではないようです', full: '今日の分は全部クリアしました'};
 function clockPaint(cv, o){
   const r = cv.getBoundingClientRect(); if (!r.width) return; const q = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width*q), H = Math.round(r.height*q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const x = cv.getContext('2d'), d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds(), C = CC.col, F = '-apple-system,"SF Pro Display","Hiragino Sans","Noto Sans JP",sans-serif', wide = W > H*1.15;
