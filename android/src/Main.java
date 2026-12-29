@@ -34,6 +34,8 @@ public class Main extends Activity {
     WebView web;
     PermissionRequest asked;
     boolean bars = true;
+    int gone;
+    long goneAt;
 
     static boolean ours(Uri u) {
         return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith(PATH);
@@ -88,7 +90,12 @@ public class Main extends Activity {
                     + "<a href='" + HOME + "' style='display:inline-block;padding:14px 28px;border-radius:24px;background:#ff9500;color:#fff;text-decoration:none'>もう一度</a>", "text/html", "utf-8", null);
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                if (v == web) { root.removeView(v); v.destroy(); look(0, -1f); screen(false); open(); }   // start again instead of closing the app
+                if (v != web) return true;
+                root.removeView(v); v.destroy(); look(0, -1f); screen(false); full(false);
+                long t = System.currentTimeMillis();
+                if (t - goneAt > 300000) gone = 0;
+                goneAt = t;
+                if (++gone > 3) { web = null; finish(); } else open();   // start again instead of closing the app, but not forever
                 return true;
             }
         });
@@ -115,11 +122,12 @@ public class Main extends Activity {
         if (got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED) allow(r); else r.deny();
     }
 
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { root.removeAllViews(); web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onDestroy() { root.removeAllViews(); if (web != null) web.destroy(); super.onDestroy(); }
 
     @Override public void onBackPressed() {   // the page closes its open sheet or the camera clock; with nothing open the app goes to the background
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.questBack ? !!questBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
     }
 
